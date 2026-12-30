@@ -1,0 +1,6 @@
+{
+  "_comment": "effects.json にコピーして使う。キーは登録カード名（assets/cards/<名前>.png）。省略した項目は同名の音・映像を使う。null で無効",
+  "blue-eyes": {"sound": "blue-eyes-theme", "video": "blue-eyes-summon", "gain": 0.8},
+  "dark-magician": {"video": "dark-magician"},
+  "_back": {"sound": "set-card", "video": null}
+}

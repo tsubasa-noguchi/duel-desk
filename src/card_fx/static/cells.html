@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>マスごとの判定 — card-fx</title>
+<style>
+  :root { color-scheme: dark; --bg: #0f1116; --panel: #181b22; --line: #262a34; --muted: #7d8597; --text: #e6e8ee; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 18px 28px; background: var(--bg); color: var(--text);
+         font: 13px/1.45 "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif; }
+  /* 上の帯: 題・状態・切り替え。カメラと見方の説明は開いた時だけ */
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: .02em; }
+  .note { color: var(--muted); font-size: 12px; }
+  #err { color: #f08a8a; font-weight: 700; }
+  .tog { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--panel);
+         border: 1px solid var(--line); color: #c4cad8; font-size: 12px; cursor: pointer; user-select: none; }
+  .tog input { margin: 0; }
+  .spacer { flex: 1; }
+  .top { display: none; gap: 14px; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; }
+  body.showTop .top { display: flex; }
+  .cam { width: 380px; border-radius: 8px; border: 1px solid var(--line); background: #000; }
+  .legend { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; font-size: 12px;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: #b7bdcb; }
+  .legend b { color: #e6e8ee; }
+  /* 盤面: 机と同じ 7 × 4 の並び。行の間に、プレイヤーの境目 */
+  .grid { display: grid; gap: 8px; align-items: stretch; }
+  .divider { grid-column: 1 / -1; height: 2px; margin: 4px 0; background: linear-gradient(90deg, transparent, #3b4252, transparent); }
+  .cell { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px 8px; min-width: 0;
+          display: flex; flex-direction: column; gap: 6px; transition: border-color .4s, box-shadow .4s; }
+  .cell.empty { opacity: .55; }
+  .cell.occ { border-color: #34406a; }
+  .cell.flash { border-color: #facc15; box-shadow: 0 0 0 2px rgba(250,204,21,.35); }
+  .head { display: flex; align-items: center; gap: 6px; }
+  .head .nm { font-size: 14px; font-weight: 800; }
+  .head .t { margin-left: auto; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .zone { font-size: 10.5px; padding: 1px 7px; border-radius: 9px; color: #111; font-weight: 700; white-space: nowrap; }
+  .z-モンスター { background: #e8a44a; } .z-魔法・罠 { background: #4fc3a1; } .z-フィールド { background: #8bc34a; }
+  .z-墓地 { background: #9e9e9e; } .z-デッキ { background: #b08a5a; } .z-融合デッキ { background: #b38be8; }
+  .state { font-size: 12px; color: var(--muted); }
+  /* 結果: 種類（色の札）・名前・演出 */
+  .result { display: flex; flex-direction: column; gap: 3px; }
+  .kind { align-self: flex-start; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 6px; background: #374151; color: #fff; }
+  .k-通常 { background: #c8a24a; color: #1a1205; } .k-効果 { background: #ea7b2c; } .k-融合 { background: #8b5cf6; }
+  .k-儀式 { background: #3b82f6; } .k-魔法 { background: #10a37f; } .k-罠 { background: #c0267a; } .k-裏向き { background: #312e81; }
+  .k-フィールド { background: #65a30d; }
+  .cname { font-size: 14px; font-weight: 800; line-height: 1.3; word-break: break-all; }
+  .cname.unk { color: #f08a8a; font-weight: 700; font-size: 12.5px; }
+  .fx { font-size: 12px; color: #8fd19e; }
+  .fx.muted { color: var(--muted); }
+  /* 画像: 切り出したカードを大きく、右にマス・絵・登録画像 */
+  .shots { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; align-items: start; }
+  .shots .side { display: grid; grid-template-columns: 1fr; gap: 4px; align-content: start; }
+  .shots figure { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .shots img { width: 100%; border-radius: 4px; background: #0b0d11; cursor: zoom-in; display: block; object-fit: contain; }
+  .shots .main img { aspect-ratio: 160 / 233; }
+  .shots .side img { aspect-ratio: 4 / 3; object-fit: cover; }
+  .shots .side figure.reg img { aspect-ratio: 160 / 233; object-fit: contain; }
+  .shots figcaption { font-size: 10px; color: var(--muted); text-align: center; white-space: nowrap; }
+  /* 判定の途中経過（①〜⏱）は畳んでおく */
+  details { font-size: 11.5px; color: #b7bdcb; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 11px; list-style: none; }
+  details summary::before { content: "▸ "; } details[open] summary::before { content: "▾ "; }
+  .steps { display: grid; grid-template-columns: 16px 1fr; gap: 1px 4px; margin-top: 4px; }
+  .steps .n { color: var(--muted); font-weight: 700; } .steps .v { word-break: break-all; }
+  .ok { color: #8fd19e; } .ng { color: #f08a8a; } .warn { color: #f0c36a; } .mu { color: #5d6474; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: auto; }
+  .chip { font-size: 10px; padding: 0 6px; border-radius: 8px; background: #232733; color: #8e95a6; }
+  .chip.on { background: #2e4c8f; color: #dfe8ff; }
+  #zoom { position: fixed; inset: 0; background: rgba(5,6,9,.88); display: none; align-items: center; justify-content: center;
+          gap: 22px; z-index: 9; cursor: zoom-out; padding: 30px; }
+  #zoom.on { display: flex; }
+  #zoom figure { margin: 0; text-align: center; color: #cfd5e4; font-size: 13px; }
+  #zoom img { height: 60vh; width: auto; max-width: 23vw; object-fit: contain; border-radius: 8px; display: block;
+              margin-bottom: 6px; background: #000; }
+  #zoom .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font-size: 16px; font-weight: 800; }
+</style>
+</head>
+<body>
+<header>
+  <h1>マスごとの判定</h1>
+  <span class="note">カメラから見た並び（上がプレイヤー1、下がプレイヤー2）</span>
+  <span id="err"></span>
+  <span class="spacer"></span>
+  <label class="tog"><input type="checkbox" id="showShots" checked>画像</label>
+  <label class="tog"><input type="checkbox" id="showSteps">途中経過を全部開く</label>
+  <label class="tog"><input type="checkbox" id="showTop">カメラと見方</label>
+</header>
+<div class="top">
+  <img class="cam" id="cam" alt="カメラ">
+  <div class="legend">
+    <b>①</b><span>カードの有無・向き（四隅の形から。空のマス目と比べる）</span>
+    <b>②</b><span>前からあったか（あったなら召喚し直さない。裏向きなら表にしたか見る）</span>
+    <b>③</b><span>ゾーン（墓地・デッキ・融合デッキはここで終わり）</span>
+    <b>④</b><span>種別の見当（枠の色）</span>
+    <b>⑤</b><span>名前（④の種別の登録カード＋裏面から絵柄で。決まらなければ全部から）</span>
+    <b>⑥</b><span>種別の確定（名前が分かれば登録画像の種別、分からなければ④）</span>
+    <b>⑦</b><span>演出・セリフ</span>
+    <b>⏱</b><span>動きが止まってから演出までの時間</span>
+    <b>画像</b><span>認識した時の 切り出したカード（大）・マス・絵（表向きの時）・照合した登録画像。クリックで拡大</span>
+  </div>
+</div>
+<div class="grid" id="grid"></div>
+<div id="zoom"></div>
+<script>
+const camHost = location.hostname || "127.0.0.1";
+const camPort = (Number(location.port) || 8765) + 1;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// 切り替え（ブラウザに覚えておく）
+for (const id of ["showShots", "showSteps", "showTop"]) {
+  const el = $(id), v = localStorage.getItem("cells." + id);
+  if (v !== null) el.checked = v === "1";
+  el.onchange = () => { localStorage.setItem("cells." + id, el.checked ? "1" : "0"); applyTop(); last && render(last, true); };
+}
+function applyTop() {
+  document.body.classList.toggle("showTop", $("showTop").checked);
+  const cam = $("cam");
+  if ($("showTop").checked && !cam.src) cam.src = `http://${camHost}:${camPort}/stream.mjpg?crop=none`;
+  if (!$("showTop").checked && cam.src) cam.removeAttribute("src");   // 閉じている間は映像を流さない
+}
+applyTop();
+
+const grid = $("grid");
+const seen = {}, openSteps = new Set(), els = {}, htmls = {};
+let last = null, built = "";
+
+const step = (n, v, cls = "") =>
+  `<span class="n">${n}</span><span class="v ${v == null || v === "" ? "mu" : cls}">${v == null || v === "" ? "—" : esc(v)}</span>`;
+
+// ⑥ の文から種類の札（「融合モンスター（…から）」→ 融合）
+function kindOf(c, d) {
+  const s = d.s5 || "";
+  if (c.card_id === "_back" || /裏向き/.test(s)) return "裏向き";
+  for (const k of ["融合", "儀式", "効果", "通常", "魔法", "罠", "フィールド"]) if (s.includes(k)) return k;
+  return s ? s.replace(/（.*$/, "") : null;
+}
+
+function shotsHtml(c) {
+  if (!$("showShots").checked || !c.shot) return "";
+  const u = k => `/api/cell_shot/${c.cell}/${k}.png?s=${c.shot}`;
+  const fig = (src, cap, cls = "") => `<figure class="${cls}"><img src="${src}" data-cap="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
+  const side = [fig(u("area"), "マス")];
+  if (c.face_up) side.push(fig(u("art"), "絵"));
+  if (c.card_file && c.card_id !== "_back") side.push(fig(`/cards/${encodeURIComponent(c.card_file)}`, "登録画像", "reg"));
+  return `<div class="shots">${fig(u("card"), "切り出し", "main")}<div class="side">${side.join("")}</div></div>`;
+}
+
+function cellHtml(c) {
+  const d = c.diag || {};
+  const stop = ["墓地", "デッキ", "融合デッキ"].includes(c.zone);
+  const s1 = d.s1 ? d.s1 + (d.s1 === "あり" && d.o ? `・${d.o}` : "") : (c.occupied ? "あり" : "なし");
+  const c1 = (d.s1 || "").startsWith("見送り") ? "warn" : s1.startsWith("あり") ? "ok" : "";
+  const head = `<div class="head"><span class="nm">${esc(c.name)}</span><span class="zone z-${esc(c.zone)}">${esc(c.zone)}</span>
+    <span class="t">${d.t ? esc(d.t) : ""}</span></div>`;
+  if (!c.occupied) {
+    const why = (d.s1 || "").startsWith("見送り") ? `<span class="warn">${esc(d.s1)}</span>` : d.s2 ? esc(d.s2) : "空き";
+    return head + `<div class="state">${why}</div>`;
+  }
+  const kind = stop ? null : kindOf(c, d);
+  const unk = !c.card || (d.s4 || "").startsWith("不明");
+  const name = c.card_id === "_back" ? "" : c.card ? esc(c.card) : esc(d.s4 || "");
+  const result = stop ? `<div class="state">${esc(c.zone)}（認識しない）</div>` : `<div class="result">
+      ${kind ? `<span class="kind k-${esc(kind)}">${esc(kind)}</span>` : ""}
+      ${name ? `<div class="cname${unk ? " unk" : ""}">${name}</div>` : ""}
+      ${d.s6 ? `<div class="fx${d.s6.startsWith("（") ? " muted" : ""}">${esc(d.s6)}</div>` : ""}
+    </div>`;
+  const open = $("showSteps").checked || openSteps.has(c.cell);
+  const steps = `<details data-cell="${c.cell}"${open ? " open" : ""}><summary>判定の途中経過</summary><div class="steps">
+      ${step("①", s1, c1)}${step("②", d.s2)}
+      ${step("③", d.s2 === "新しく置いた" || d.s2 === "起動時に元からあった" ? (stop ? `${c.zone}（認識しない）` : c.zone) : null)}
+      ${step("④", d.s3)}${step("⑤", d.s4, (d.s4 || "").startsWith("不明") ? "ng" : "")}${step("⑥", d.s5)}
+      ${step("⑦", d.s6, (d.s6 || "").startsWith("（") ? "mu" : "ok")}${step("⏱", d.s7, "mu")}
+    </div></details>`;
+  const chips = `<div class="chips"><span class="chip ${c.blank ? "on" : ""}">背景を消した</span></div>`;
+  return head + result + shotsHtml(c) + steps + chips;
+}
+
+function render(data, force = false) {
+  last = data;
+  const shape = `${data.cols}x${data.rows}`;
+  if (built !== shape) {   // マスの箱は一度だけ作り、中身が変わったマスだけ書き換える（画像がちらつかない・開いた途中経過が閉じない）
+    built = shape;
+    grid.style.gridTemplateColumns = `repeat(${data.cols}, minmax(0, 1fr))`;
+    grid.innerHTML = "";
+    data.cells.forEach((c, i) => {
+      if (i && i % data.cols === 0 && i / data.cols === data.rows / 2) grid.insertAdjacentHTML("beforeend", `<div class="divider"></div>`);
+      const el = document.createElement("div");
+      el.className = "cell";
+      grid.appendChild(el); els[c.cell] = el;
+    });
+  }
+  for (const c of data.cells) {
+    const el = els[c.cell], d = c.diag || {};
+    const h = cellHtml(c);
+    if (force || h !== htmls[c.cell]) { el.innerHTML = h; htmls[c.cell] = h; }
+    el.classList.toggle("occ", c.occupied);
+    el.classList.toggle("empty", !c.occupied);
+    if (seen[c.cell] !== undefined && seen[c.cell] !== d.t) {
+      el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200);
+    }
+    seen[c.cell] = d.t;
+  }
+}
+grid.addEventListener("toggle", e => {
+  const det = e.target.closest("details");
+  if (!det) return;
+  const k = +det.dataset.cell;
+  det.open ? openSteps.add(k) : openSteps.delete(k);
+}, true);
+
+// 画像をクリック: そのマスの画像を大きく並べる
+const zoom = $("zoom");
+zoom.onclick = () => zoom.classList.remove("on");
+document.addEventListener("keydown", e => { if (e.key === "Escape") zoom.classList.remove("on"); });
+grid.addEventListener("click", e => {
+  const img = e.target.closest(".shots img");
+  if (!img) return;
+  const cell = img.closest(".cell"), imgs = [...cell.querySelectorAll(".shots img")];
+  const title = cell.querySelector(".head .nm").textContent + "　" + (cell.querySelector(".cname")?.textContent || "");
+  zoom.innerHTML = `<div class="title">${esc(title)}</div>` +
+    imgs.map(i => `<figure><img src="${i.src}"><figcaption>${esc(i.dataset.cap)}</figcaption></figure>`).join("");
+  zoom.classList.add("on");
+});
+
+async function tick() {
+  try {
+    const r = await fetch("/api/cells", {cache: "no-store"});
+    render(await r.json());
+    $("err").textContent = "";
+  } catch (e) {
+    $("err").textContent = "アプリにつながりません";
+  }
+  setTimeout(tick, 500);
+}
+tick();
+</script>
+</body>
+</html>

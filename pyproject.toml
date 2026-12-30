@@ -1,0 +1,23 @@
+[project]
+name = "card-fx"
+version = "0.1.0"
+description = "Webカメラでカードを見分け、プロジェクターで演出を映すデュエルデスク（非公式）"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "opencv-python>=4.10",
+    "numpy>=2.0",
+    "sounddevice>=0.5",
+    "soundfile>=0.12",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+card_fx = ["static/*"]

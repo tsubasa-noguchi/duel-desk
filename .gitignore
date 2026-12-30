@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.egg-info/
+build/
+logs/
+config.json
+
+# 自分で用意するもの（カードの写真・曲・映像）は、公開しない
+assets/.cache/
+assets/inbox/
+assets/effects.json
+assets/cards/*
+assets/sounds/*
+assets/videos/*
+assets/backgrounds/*
+!assets/*/.gitkeep

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>card-fx デュエル</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* プレイ画面: 1画面に収める（スクロールしない）。調整は /admin */
+  :root { color-scheme: dark; --bg: #0f1116; --panel: #181b22; --panel2: #20242d; --line: #262a34; --muted: #7d8597; --text: #e6e8ee;
+          --accent: #4cc2ff; --ok: #4ade80; --warn: #fbbf24; --err: #f87171; --card: #facc15; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+         display: flex; flex-direction: column; overflow: hidden; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); color: #06212f; border-color: var(--accent); font-weight: 700; }
+  button.danger:hover { border-color: var(--err); color: var(--err); }
+  input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+
+  /* 上の帯 */
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+  header h1 { font-size: 16px; margin: 0 6px 0 0; letter-spacing: .03em; }
+  .pill { padding: 2px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .pill .dot { font-size: 11px; margin-right: 3px; }
+  .pill.ok .dot { color: var(--ok); } .pill.err .dot { color: var(--err); } .pill.warn .dot { color: var(--warn); }
+  .spacer { flex: 1; }
+  header a.admin { color: var(--muted); font-size: 12.5px; text-decoration: none; padding: 4px 8px; border-radius: 6px; border: 1px solid transparent; }
+  header a.admin:hover { border-color: var(--line); color: var(--text); }
+
+  /* 3列 */
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr) 330px; gap: 12px; padding: 12px; }
+  .col { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  h2 { font-size: 13px; color: var(--muted); font-weight: 700; margin: 0 0 6px; letter-spacing: .04em; }
+
+  /* ライフ */
+  .lp { text-align: center; padding: 10px 12px 12px; }
+  .lp.p0 { border-top: 3px solid #3b82f6; } .lp.p1 { border-top: 3px solid #ef4444; }
+  .lp input.pname { width: 100%; text-align: center; background: transparent; border-color: transparent; color: #c4cad8; font-weight: 700; }
+  .lp input.pname:hover, .lp input.pname:focus { border-color: var(--line); }
+  .lp .val { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1.15; transition: color .3s; }
+  .lp .val.zero { color: var(--err); }
+  .lp.flash-down .val { color: var(--err); } .lp.flash-up .val { color: var(--ok); }
+  .lp .pend { font-size: 16px; color: var(--warn); min-height: 22px; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .lp .amts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 6px; }
+  .lp .amts button { padding: 9px 0; font-weight: 800; font-size: 15px; }
+  .lp .ops { display: grid; grid-template-columns: 1fr 1fr 40px; gap: 6px; }
+  .lp .ops button { padding: 10px 0; font-weight: 800; white-space: nowrap; }
+  .lp .ops .minus { background: #7f1d1d; border-color: #b91c1c; }
+  .lp .ops .plus { background: #14532d; border-color: #15803d; }
+  .lpbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* 盤面 */
+  .board { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .bhead { display: flex; align-items: baseline; gap: 10px; }
+  .bhead .note { color: var(--muted); font-size: 11.5px; }
+  .themes { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .themes button { padding: 4px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+  .themes button i { width: 26px; height: 12px; border-radius: 3px; display: inline-block; }
+  .themes button.on { border-color: var(--accent, #60a5fa); color: var(--text); box-shadow: 0 0 0 1px var(--accent, #60a5fa) inset; }
+  .side { font-size: 12px; font-weight: 700; padding: 2px 2px 4px; }
+  .side.p0 { color: #93c5fd; } .side.p1 { color: #fca5a5; }
+  .mgrid { flex: 1; min-height: 0; display: grid; gap: 6px; }
+  .mgrid .divider { grid-column: 1 / -1; height: 2px; margin: 2px 0; background: linear-gradient(90deg, transparent, #3b4252, transparent); }
+  .mc { min-width: 0; min-height: 0; overflow: hidden; background: #14171d; border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px;
+        display: flex; flex-direction: column; gap: 3px; transition: border-color .4s, box-shadow .4s; }
+  .mc .row { flex: 1; min-height: 0; display: flex; gap: 6px; }
+  .mc .row .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  /* 置いたカードの切り出し画像（カメラで認識した時のもの） */
+  .mc .shot { flex: none; height: 100%; max-height: 100%; aspect-ratio: 59 / 86; object-fit: cover; border-radius: 3px;
+              background: #0b0d12; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .mc .z { font-size: 10px; color: #5d6474; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mc.occ { background: var(--panel2); border-color: #34406a; }
+  .mc.occ .z { color: var(--muted); }
+  .mc.flash { border-color: var(--card); box-shadow: 0 0 0 2px rgba(250,204,21,.35); }
+  .mc .nm { font-size: 13px; font-weight: 800; line-height: 1.25; word-break: break-all; overflow: hidden;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .mc .nm.unk { color: #f08a8a; font-weight: 700; font-size: 12px; }
+  .mc .kl { display: flex; align-items: center; gap: 5px; }
+  /* 攻撃力・守備力（場の強化を含む。上がった 緑・下がった 赤） */
+  .mc .st { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: #e5e7eb; white-space: nowrap; }
+  .mc .st .up { color: #4ade80; } .mc .st .dn { color: #f87171; }
+  .mc .bf { font-size: 10px; color: #a3e635; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mc.battle-own { cursor: pointer; box-shadow: inset 0 0 0 2px #f87171; }
+  .mc.battle-opp { cursor: crosshair; box-shadow: inset 0 0 0 2px #facc15; }
+  header button.on { background: #b91c1c; border-color: #fca5a5; color: #fff; }
+  /* 攻撃表示＝剣・守備表示＝盾の小さなマーク */
+  .mc .pm { flex: none; width: 16px; height: 16px; }
+  .mc .pm.atk { color: #f87171; } .mc .pm.def { color: #60a5fa; }
+  .kind { align-self: flex-start; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 5px; background: #374151; color: #fff; white-space: nowrap; }
+  /* 種類の色は /cells（/admin の盤面）と同じ */
+  .k-通常 { background: #c8a24a; color: #1a1205; } .k-効果 { background: #ea7b2c; } .k-融合 { background: #8b5cf6; }
+  .k-儀式 { background: #3b82f6; } .k-魔法 { background: #10a37f; } .k-罠 { background: #c0267a; } .k-裏向き { background: #312e81; }
+  .k-トークン { background: #a7f3d0; color: #064e3b; }
+  .k-フィールド { background: #65a30d; }
+  .nogrid { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); text-align: center; }
+
+  /* 出来事 */
+  .feedbox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .feed { flex: 1; min-height: 0; overflow-y: auto; font-size: 13.5px; }
+  .feed div { display: flex; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+  .feed .t { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; flex: none; padding-top: 2px; }
+  .feed .x { min-width: 0; word-break: break-all; }
+  .feed .summon { color: var(--card); } .feed .spell { color: #34d399; } .feed .trap { color: #f472b6; } .feed .set { color: #a5b4fc; }
+  .feed .grave { color: #c4b5fd; } .feed .draw { color: #7dd3fc; } .feed .down { color: var(--err); } .feed .up { color: var(--ok); }
+  .feed .dim { color: var(--muted); } .feed .big { color: var(--warn); font-weight: 800; }
+  .feed .empty { color: var(--muted); justify-content: center; border: 0; padding-top: 20px; }
+  .rollbar { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; align-items: center; }
+  .rollbar button { padding: 10px 0; font-weight: 800; }
+  .rollres { display: flex; align-items: center; justify-content: center; min-height: 52px; font-weight: 800; color: var(--card); }
+  .mdie { width: 46px; height: 46px; background: #fafafa; border-radius: 9px; box-shadow: inset 0 -3px 0 #d4d4d8;
+          display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; }
+  .mdie i { width: 9px; height: 9px; border-radius: 50%; background: #111; place-self: center; visibility: hidden; }
+  .mdie i.on { visibility: visible; } .mdie.one i.on { background: #dc2626; width: 12px; height: 12px; }
+  .mcoin { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+           background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309); border: 3px solid #fbbf24;
+           color: #78350f; font-size: 22px; font-weight: 900; font-family: "Hiragino Mincho ProN", serif; }
+  .mcoin.ura { background: radial-gradient(circle at 35% 30%, #e5e7eb, #9ca3af 60%, #4b5563); border-color: #d1d5db; color: #1f2937; }
+  .rolling .mdie { animation: mtumble .16s linear infinite; } .rolling .mcoin { animation: mflip .2s linear infinite; }
+  @keyframes mtumble { to { transform: rotate(360deg); } }
+  @keyframes mflip { to { transform: rotateY(360deg); } }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 16px; border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; } .toast.err { border-color: var(--err); color: var(--err); }
+  @media (max-width: 1360px) { main { grid-template-columns: 260px minmax(0, 1fr) 290px; gap: 10px; padding: 10px; } .lp .val { font-size: 40px; } }
+  @media (max-height: 820px) { .lp .val { font-size: 38px; } .lp .amts button, .lp .ops button { padding: 7px 0; } .lp { padding: 8px 10px 10px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>card-fx</h1>
+  <span class="pill" id="pCam"><span class="dot">●</span><span>カメラ: -</span></span>
+  <span class="pill" id="pStage"><span class="dot">●</span><span>プロジェクター: -</span></span>
+  <span class="spacer"></span>
+  <button class="primary" id="btnProj" title="外部ディスプレイ（プロジェクター）に全画面で開く">プロジェクターに映す</button>
+  <button id="btnProjClose" title="プロジェクターに映したステージを閉じる">プロジェクターを閉じる</button>
+  <button id="btnStop">BGM・映像を止める</button>
+  <a class="admin" href="/admin" title="カメラ・マス目の校正、カードの登録、設定など">調整</a>
+  <button class="primary" id="btnDuelStart" title="ライフを最初に戻し、開始の演出と曲、先攻を決めるコインを出す">デュエル開始</button>
+  <button id="btnDuelIdle" title="プロジェクターを初期画面（デュエル開始を待つ画面）に戻す">初期画面</button>
+  <button id="btnBattle0" title="プレイヤー1 のバトルフェイズ（自分のモンスター → 相手のモンスターの順に盤面を押す）">⚔ P1</button>
+  <button id="btnBattle1" title="プレイヤー2 のバトルフェイズ">⚔ P2</button>
+  <button id="btnQuit" class="danger" title="プロジェクターを閉じて、アプリを終了する">終了</button>
+</header>
+
+<main>
+  <div class="col">
+    <div class="box lp p0" id="lp0"></div>
+    <div class="box lp p1" id="lp1"></div>
+    <div class="lpbar"><button id="lpUndo">1つ戻す</button><button id="lpReset" class="danger">リセット</button></div>
+  </div>
+
+  <div class="col">
+    <div class="box board">
+      <div class="bhead"><h2>盤面</h2><span class="note" id="boardNote"></span><span class="themes" id="themes">絵柄</span></div>
+      <div class="side p0" id="side0">プレイヤー1</div>
+      <div class="mgrid" id="mgrid"></div>
+      <div class="side p1" id="side1">プレイヤー2</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="box feedbox">
+      <h2>出来事</h2>
+      <div class="feed" id="feed"><div class="empty">カードを置くと、ここに出ます</div></div>
+    </div>
+    <div class="box">
+      <div class="rollbar"><button id="btnDice">サイコロ</button><button id="btnCoin">コイン</button><div class="rollres" id="rollres"></div></div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+let state = null, cellsData = null, safe = false;
+
+async function api(path, body) {
+  if (body !== undefined && safe) throw new Error("見るだけの起動なので、操作はできません");
+  const r = await fetch(path, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function toast(msg, err = false) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 2500);
+}
+const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+function pill(id, cls, text) { const p = $(id); p.className = "pill " + cls; p.children[1].textContent = text; }
+
+// ---- 状態（カメラ・プロジェクター・ライフ） ----
+async function refreshState() {
+  state = await api("/api/state");
+  const s = state.status;
+  pill("pCam", s.camera === "ok" ? "ok" : s.camera === "error" ? "err" : "warn",
+       s.camera === "ok" ? "カメラ 接続中" : s.camera === "error" ? "カメラ エラー" : "カメラ 準備中");
+  const n = state.stage_clients || 0;
+  pill("pStage", n ? "ok" : "err", n ? "プロジェクター 映している" : "プロジェクター 未接続");
+  if (lpKey(state.lp) !== lpShown) renderLp(state.lp);
+  renderThemes(state.config.board_theme || "classic");
+}
+// ---- 盤面の絵柄（ステージのマス目の絵）。ステージ左の余白のボタン（長押し）でも順に切り替わる ----
+const THEMES = [["classic", "クラシック", "linear-gradient(90deg,#e08a3c,#1f9e88 50%,#b83d8c)"],
+                ["modern", "モダン", "linear-gradient(90deg,#e4c3b2,#cbd6c8 50%,#dcd3e6)"],
+                ["duel", "デュエルフィールド", "linear-gradient(90deg,#1e1c33,#b89566 30%,#7fd3dc 55%,#e0a25a 80%,#1e1c33)"],
+                ["spot", "スポット", "linear-gradient(90deg,#05070c,#fff4e2 30%,#05070c 45%,#e8fbf6 60%,#05070c 75%,#fff0e2 90%,#05070c)"]];
+let themeShown = null;
+function renderThemes(cur) {
+  if (cur === themeShown) return;
+  themeShown = cur;
+  const box = $("themes");
+  box.innerHTML = "絵柄";
+  for (const [id, label, sw] of THEMES) {
+    const b = document.createElement("button");
+    b.className = id === cur ? "on" : ""; b.innerHTML = `<i style="background:${sw}"></i>${label}`;
+    b.onclick = run(async () => { await api("/api/action", { action: "board_theme", theme: id }); themeShown = null; await refreshState(); });
+    box.appendChild(b);
+  }
+}
+setInterval(() => refreshState().catch(() => {}), 1000);
+
+// ---- ライフポイント ----
+// 100/500/1000 で数値を積み上げ、「− ダメージ」「＋ 回復」で反映（電卓式）
+const pending = [0, 0];
+let lpShown = null;
+const lpKey = (lp) => JSON.stringify([lp.lp, lp.names, lp.can_undo]);
+function buildLp() {
+  for (const i of [0, 1]) {
+    const el = $("lp" + i);
+    el.innerHTML = `
+      <input class="pname" title="クリックで名前を変更">
+      <div class="val">-</div>
+      <div class="pend"></div>
+      <div class="amts"><button data-a="100">100</button><button data-a="500">500</button><button data-a="1000">1000</button></div>
+      <div class="ops"><button class="minus">− ダメージ</button><button class="plus">＋ 回復</button><button class="clr" title="入力を消す">C</button></div>`;
+    el.querySelectorAll(".amts button").forEach(b => b.onclick = () => { pending[i] += +b.dataset.a; showPending(i); });
+    el.querySelector(".clr").onclick = () => { pending[i] = 0; showPending(i); };
+    const apply = (sign) => run(async () => {
+      if (!pending[i]) throw new Error("先に 100 / 500 / 1000 で数値を入れてください");
+      const d = sign * pending[i]; pending[i] = 0; showPending(i);
+      await api("/api/lp", { action: "change", player: i, delta: d });
+    });
+    el.querySelector(".minus").onclick = apply(-1);
+    el.querySelector(".plus").onclick = apply(1);
+    el.querySelector(".pname").onchange = run(async () => {
+      const names = [0, 1].map(j => $("lp" + j).querySelector(".pname").value);
+      await api("/api/lp", { action: "names", names });
+    });
+  }
+}
+function showPending(i) { $("lp" + i).querySelector(".pend").textContent = pending[i] ? pending[i].toLocaleString() : ""; }
+const lpVal = [null, null];
+function countTo(i, val, target) {   // ステージと同じく、一定の速さで数字を動かす
+  const from = lpVal[i] ?? target;
+  if (from === target && val.textContent !== "-") return;
+  lpVal[i] = target;
+  const t0 = performance.now(), dur = Math.min(2000, 600 + Math.abs(target - from) / 3);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), v = Math.round(from + (target - from) * k);
+    val.textContent = v.toLocaleString();
+    val.classList.toggle("zero", v === 0);
+    if (k < 1 && lpVal[i] === target) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function renderLp(lp, player, delta) {
+  for (const i of [0, 1]) {
+    const el = $("lp" + i), nameIn = el.querySelector(".pname");
+    if (document.activeElement !== nameIn) nameIn.value = lp.names[i];
+    countTo(i, el.querySelector(".val"), lp.lp[i]);
+    $("side" + i).textContent = lp.names[i];
+  }
+  if (player !== undefined && player !== null && delta) {
+    const el = $("lp" + player); el.classList.add(delta < 0 ? "flash-down" : "flash-up");
+    setTimeout(() => el.classList.remove("flash-down", "flash-up"), Math.min(2000, 600 + Math.abs(delta) / 3) + 300);
+  }
+  $("lpUndo").disabled = !lp.can_undo;
+  lpShown = lpKey(lp);
+  if (state) state.lp = lp;
+}
+buildLp();
+$("lpUndo").onclick = run(() => api("/api/lp", { action: "undo" }));
+$("lpReset").onclick = run(async () => { if (confirm("両者のライフを初期値に戻しますか？")) await api("/api/lp", { action: "reset" }); });
+
+// ---- 盤面（7×4。プレイヤー1が上、プレイヤー2が下） ----
+// 種類の札は /admin の盤面（⑥ 種別の確定）と同じ見分け方
+function kindOf(c) {
+  const s = (c.diag || {}).s5 || "";
+  if (c.card_id === "_back" || /裏向き|セット/.test(s)) return "裏向き";
+  for (const k of ["融合", "儀式", "効果", "通常", "魔法", "罠", "フィールド"]) if (s.includes(k)) return k;
+  return s ? s.replace(/（.*$/, "") : null;
+}
+const cellEls = {}, cellHtml = {}, cellSeen = {};
+let builtShape = "";
+const POS_ATK = `<svg class="pm atk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><title>攻撃表示</title><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></svg>`;
+const POS_DEF = `<svg class="pm def" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><title>守備表示</title><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z" fill-opacity=".35"/></svg>`;
+// 画面での位置: ステージの並び（手前＝プレイヤー1）を 180° 回して、プレイヤー1を上にする（/admin の盤面と同じ並び）
+const posOf = (c, n) => (c.stage === undefined || c.stage === null) ? c.cell : n - 1 - c.stage;
+function renderBoard(data) {
+  cellsData = data;
+  const box = $("mgrid");
+  if (!data.cells.length) {
+    if (builtShape !== "none") { builtShape = "none"; box.style.display = "flex"; box.innerHTML = '<div class="nogrid">マス目がまだ校正されていません（「調整」→ カメラ・校正）</div>'; }
+    return;
+  }
+  const n = data.rows * data.cols, shape = `${data.cols}x${data.rows}`;
+  if (builtShape !== shape) {
+    builtShape = shape; box.style.display = "grid"; box.innerHTML = "";
+    box.style.gridTemplateColumns = `repeat(${data.cols}, minmax(0, 1fr))`;
+    const half = data.rows / 2;
+    box.style.gridTemplateRows = Array.from({ length: data.rows }, (_, r) => (r === half ? "auto " : "") + "minmax(0, 1fr)").join(" ");
+    for (let p = 0; p < n; p++) {
+      if (p && p % data.cols === 0 && p / data.cols === half) box.insertAdjacentHTML("beforeend", '<div class="divider"></div>');
+      const el = document.createElement("div"); el.className = "mc"; box.appendChild(el); cellEls[p] = el;
+    }
+  }
+  let occ = 0;
+  for (const c of data.cells) {
+    const p = posOf(c, n), el = cellEls[p]; if (!el) continue;
+    const d = c.diag || {};
+    let h = "";
+    const here = c.occupied || !!c.token;   // トークン（ステージに映している羊・クリボー）もモンスター
+    if (c.token && !c.occupied) {
+      occ++;
+      h += `<div class="kl"><span class="kind k-トークン">トークン</span>${c.token.defense === false ? POS_ATK : POS_DEF}</div><div class="nm">${esc(c.token.name)}</div>`;
+      if (c.stats) {   // 効果を受けた今の攻守（上がった 緑・下がった 赤）
+        const s = c.stats, cl = (v, b) => v > b ? "up" : v < b ? "dn" : "";
+        h += `<div class="st" title="${esc((s.buffs || []).join("\n"))}">${s.level ? "★" + s.level + " " : ""}攻<span class="${cl(s.atk, s.base_atk)}">${s.atk}</span> / 守<span class="${cl(s.def, s.base_def)}">${s.def}</span></div>`;
+      }
+    } else if (c.occupied) {
+      occ++;
+      if (c.shot) h += `<div class="row"><img class="shot" src="/api/cell_shot/${c.cell}/card.png?v=${esc(c.shot)}" alt=""><div class="tx">`;
+      const stop = ["墓地", "デッキ", "融合デッキ"].includes(c.zone);
+      const kind = stop ? null : kindOf(c);
+      const pm = c.zone === "モンスター" && d.o ? (d.o === "横" ? POS_DEF : POS_ATK) : "";
+      if (kind || pm) h += `<div class="kl">${kind ? `<span class="kind k-${esc(kind)}">${esc(kind)}</span>` : ""}${pm}</div>`;
+      if (stop) h += `<div class="nm">カードあり</div>`;
+      else if (c.card_id === "_back") h += "";
+      else if (c.card) h += `<div class="nm">${esc(c.card)}</div>`;
+      else h += `<div class="nm unk">${d.s4 || d.s5 ? "カード名：不明" : "確認中…"}</div>`;
+      if (c.stats) {
+        const s = c.stats, cl = (v, b) => v > b ? "up" : v < b ? "dn" : "";
+        h += `<div class="st" title="${esc((s.buffs || []).join("\n"))}">${s.level ? "★" + s.level + " " : ""}攻<span class="${cl(s.atk, s.base_atk)}">${s.atk}</span> / 守<span class="${cl(s.def, s.base_def)}">${s.def}</span></div>`;
+        if (s.buffs && s.buffs.length) h += `<div class="bf">${esc(s.buffs.join("、"))}</div>`;
+      }
+      if (c.shot) h += `</div></div>`;
+    }
+    if (h !== cellHtml[p]) { el.innerHTML = h; cellHtml[p] = h; }
+    el.classList.toggle("occ", here);
+    // バトル: 攻撃できる自分のモンスター（赤枠）→ 相手のモンスター（黄色の枠）を押す
+    const own = (c.stage ?? c.cell) >= n / 2 ? 0 : 1, bm = (data.battle || {}).mode || [];
+    el.dataset.cell = c.cell; el.dataset.owner = own;
+    el.classList.toggle("battle-own", !!bm[own] && here && c.zone === "モンスター");
+    el.classList.toggle("battle-opp", !!bm[1 - own] && here && c.zone === "モンスター");
+    if (cellSeen[p] !== undefined && cellSeen[p] !== d.t && c.occupied) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); }
+    cellSeen[p] = d.t;
+  }
+  $("boardNote").textContent = `カードあり ${occ} 枚`;
+  for (const p of [0, 1]) $(`btnBattle${p}`).classList.toggle("on", !!((data.battle || {}).mode || [])[p]);
+}
+async function tickBoard() {
+  try { renderBoard(await api("/api/cells")); } catch {}
+  setTimeout(tickBoard, 700);
+}
+
+// ---- 出来事（新しいものが上） ----
+function where(zoneText) {   // 「マス 2-3」→「プレイヤー1 モンスター」
+  const m = /マス (\d+-\d+)/.exec(zoneText || "");
+  if (!m || !cellsData || !cellsData.cells.length) return "";
+  const c = cellsData.cells.find(x => x.name === m[1]); if (!c) return "";
+  const n = cellsData.rows * cellsData.cols, p = posOf(c, n);
+  const who = state && state.lp ? state.lp.names[Math.floor(p / cellsData.cols) < cellsData.rows / 2 ? 0 : 1] : "";
+  return `${who} ${c.zone}`.trim();
+}
+function stageWhere(stageCell) {
+  if (!cellsData || stageCell === null || stageCell === undefined) return "";
+  const c = cellsData.cells.find(x => x.stage === stageCell);
+  return c ? where("マス " + c.name) : "";
+}
+function feedText(ev) {
+  switch (ev.type) {
+    case "card": {
+      const parts = (ev.pose || "").split("・"), t = parts[parts.length - 1], horiz = parts[0] === "横";
+      const nm = ev.result === "unknown" ? null : ev.label, w = where(ev.zone);
+      if (ev.name === "_back") return ["set", (horiz && /モンスター/.test(w) ? "裏側守備表示でセット" : "カードをセット") + (w ? `（${w}）` : "")];
+      if (t === "魔法") return ["spell", `魔法発動: ${nm || "魔法カード"}`];
+      if (t === "罠") return ["trap", `罠発動: ${nm || "トラップカード"}`];
+      if (t === "フィールド") return ["spell", `フィールド魔法発動: ${nm || "フィールドカード"}`];
+      return ["summon", `召喚: ${nm || "モンスター（名前が分からない）"}（${horiz ? "守備表示" : "攻撃表示"}）` + (w ? `　${w}` : "")];
+    }
+    case "removed": return ev.zone ? ["dim", `カードが離れた（${where(ev.zone) || ev.zone}）`] : null;
+    case "lp": return [ev.delta < 0 ? "down" : ev.delta > 0 ? "up" : "", "LP: " + ev.text];
+    case "roll": return ["big", ev.text];
+    case "info":
+      if (/^ドロー（/.test(ev.text)) { const w = where(ev.text); return ["draw", "ドロー" + (w ? `（${w.split(" ")[0]}）` : "")]; }
+      if (/表示に変更/.test(ev.text)) return ["summon", `表示形式の変更: ${ev.text.replace(/^マス [\d-]+: /, "")}` + (where(ev.text) ? `（${where(ev.text)}）` : "")];
+      if (/^(決着|ピンチ)/.test(ev.text)) return ["big", ev.text];
+      return null;
+    case "stage":
+      if (ev.action === "grave") { const w = stageWhere(ev.cell); return ["grave", "墓地へ" + (w ? `（${w.split(" ")[0]}）` : "")]; }
+      return null;
+  }
+  return null;
+}
+function addFeed(ev) {
+  const r = feedText(ev); if (!r) return;
+  const feed = $("feed"); feed.querySelector(".empty")?.remove();
+  const d = document.createElement("div");
+  d.innerHTML = `<span class="t"></span><span class="x ${r[0]}"></span>`;
+  d.children[0].textContent = ev.time || ""; d.children[1].textContent = r[1];
+  feed.prepend(d);
+  while (feed.children.length > 120) feed.lastChild.remove();
+}
+
+// ---- サイコロ・コイン ----
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function rollFace(kind, v) {
+  const d = document.createElement("div");
+  if (kind === "dice") {
+    d.className = "mdie" + (v === 1 ? " one" : "");
+    for (let k = 0; k < 9; k++) { const i = document.createElement("i"); if (PIPS[v].includes(k)) i.className = "on"; d.appendChild(i); }
+  } else { d.className = "mcoin" + (v === "裏" ? " ura" : ""); d.textContent = v; }
+  return d;
+}
+function showRoll(ev, live = true) {
+  const r = $("rollres"); clearInterval(r._h);
+  const final = () => { r.className = "rollres"; r.replaceChildren(rollFace(ev.kind, ev.result)); };
+  if (!live) return final();   // 過去ログの読み込みでは振らずに結果だけ
+  let n = 0; r.className = "rollres rolling";
+  r._h = setInterval(() => {   // ステージの演出と同じくらいの間だけ回してから結果を出す
+    const v = ev.kind === "dice" ? 1 + Math.floor(Math.random() * 6) : (n % 2 ? "裏" : "表");
+    r.replaceChildren(rollFace(ev.kind, v));
+    if (++n > 10) { clearInterval(r._h); final(); }
+  }, 80);
+}
+$("btnDice").onclick = run(() => api("/api/roll", { kind: "dice" }));
+$("btnCoin").onclick = run(() => api("/api/roll", { kind: "coin" }));
+
+// ---- 上の帯のボタン ----
+$("btnStop").onclick = run(() => api("/api/action", { action: "stop" }));
+$("btnProj").onclick = run(async () => { const r = await api("/api/action", { action: "stage_window", open: true }); toast(`ステージを「${r.screen}」に映しました`); });
+for (const p of [0, 1]) $(`btnBattle${p}`).onclick = run(() => api("/api/action", { action: "battle", player: p, act: "start" }));
+let battlePick = [null, null];
+$("mgrid").addEventListener("click", ev => {
+  const el = ev.target.closest(".mc"); if (!el || !cellsData) return;
+  const bm = (cellsData.battle || {}).mode || [], own = +el.dataset.owner, cell = +el.dataset.cell;
+  if (el.classList.contains("battle-own")) { battlePick[own] = cell; run(() => api("/api/action", { action: "battle", player: own, act: `a${cell}` }))(); }
+  else if (el.classList.contains("battle-opp") && bm[1 - own]) run(() => api("/api/action", { action: "battle", player: 1 - own, act: `t${cell}` }))();
+});
+$("btnQuit").onclick = run(async () => {
+  if (!confirm("アプリを終了しますか？（プロジェクターの画面も閉じます）")) return;
+  await api("/api/action", { action: "quit_app" });
+  toast("終了しました。このタブは閉じてかまいません");
+});
+$("btnDuelStart").onclick = run(async () => {
+  const r = await api("/api/action", { action: "duel_start", player: 0 });
+  toast(`デュエル開始！ ${r.first_name} の先攻`);
+});
+$("btnDuelIdle").onclick = run(async () => { await api("/api/action", { action: "duel_idle" }); toast("初期画面に戻しました"); });
+$("btnProjClose").onclick = run(async () => { await api("/api/action", { action: "stage_window", open: false }); toast("プロジェクターのステージを閉じました"); });
+
+// ---- 通知（SSE） ----
+let bootId = null, everOpened = false;
+function connectEvents() {
+  const es = new EventSource("/events?client=panel");
+  es.onopen = () => {
+    // アプリが新しく起動していたら、画面ごと読み込み直す（新しい版の画面にするため）
+    fetch("/api/state").then(r => r.json()).then(st => {
+      if (bootId && st.boot !== bootId) location.reload();
+      bootId = st.boot;
+    }).catch(() => {});
+    if (everOpened) refreshState().catch(() => {});
+    everOpened = true;
+  };
+  es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    addFeed(ev);
+    if (ev.type === "lp") renderLp(ev, ev.player, ev.delta);
+    if (ev.type === "roll") showRoll(ev, true);
+  };
+  es.onerror = () => { es.close(); setTimeout(connectEvents, 2000); };
+}
+
+(async () => {
+  try { safe = !!(await api("/api/ui_flags")).safe; } catch {}
+  if (safe) document.querySelectorAll("button").forEach(b => { b.disabled = true; b.title = "見るだけの起動なので押せません"; });
+  await refreshState().catch(() => {});
+  try { renderBoard(await api("/api/cells")); } catch {}
+  try {
+    for (const ev of await api("/api/history")) { addFeed(ev); if (ev.type === "roll") showRoll(ev, false); }
+  } catch {}
+  tickBoard(); connectEvents();
+})();
+</script>
+</body>
+</html>

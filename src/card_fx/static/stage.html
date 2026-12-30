@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>card-fx ステージ</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
+  video.show { opacity: 1; }
+  #hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #8a8f99; font: 18px -apple-system, "Hiragino Sans", sans-serif; text-align: center; line-height: 1.8; transition: opacity .5s; cursor: pointer; }
+  #hint b { color: #e7e9ee; }
+  /* ライフ表示（画面下の左右）。映像の上にも重ねて出す */
+  .lpbox { position: absolute; bottom: 4vh; z-index: 2; min-width: 22vw; padding: 1.2vh 2vw; border-radius: 1.5vh;
+           background: rgba(10, 12, 16, .72); border: 2px solid rgba(255,255,255,.15); color: #fff; text-align: center;
+           font-family: -apple-system, "Hiragino Sans", sans-serif; transition: border-color .3s, transform .15s; }
+  #lp0 { left: 3vw; } #lp1 { right: 3vw; }
+  .lpbox .name { font-size: 2.6vh; color: #b8c0cc; font-weight: 600; letter-spacing: .05em; }
+  .lpbox .lbl { font-size: 2vh; color: #facc15; font-weight: 800; letter-spacing: .15em; margin-right: .6vw; }
+  .lpbox .val { font-size: 8vh; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .lpbox .delta { position: absolute; left: 50%; top: -5vh; transform: translateX(-50%); font-size: 5vh; font-weight: 900; opacity: 0; }
+  .lpbox.down { border-color: #ef4444; transform: scale(1.04); } .lpbox.down .delta { color: #f87171; animation: pop 1.4s ease-out; }
+  .lpbox.up { border-color: #22c55e; } .lpbox.up .delta { color: #4ade80; animation: pop 1.4s ease-out; }
+  .lpbox.zero .val { color: #ef4444; }
+  /* サイコロ・コイン（画面中央に出して数秒で消える） */
+  /* 決着: 画面全体を暗くして、上下それぞれのプレイヤーに向けて「決着！」「〇〇の勝利！」 */
+  #duel { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .6s;
+          background: none;   /* 暗くするのはキャンバス（duelEnd: 一撃の間は濃く、曲・映像が始まったら薄く） */
+          font-family: "Hiragino Mincho ProN", serif; overflow: hidden; }
+  #duel.show { opacity: 1; }
+  #duel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* 決着の曲の映像（assets/videos/duel_end.*）を、光の筋・文字の後ろに流す */
+  #duel video { object-fit: contain; transition: opacity 1.2s; }
+  #duel video.show { opacity: .9; }
+  #duel .half { position: absolute; left: 0; right: 0; height: 50%; display: flex; flex-direction: column;
+                align-items: center; justify-content: center; }
+  #duel .half.top { top: 0; transform: rotate(180deg); }
+  #duel .half.bottom { bottom: 0; }
+  #duel .big { font-size: 15vh; font-weight: 900; color: #fde047; letter-spacing: .15em; line-height: 1.05;
+               -webkit-text-stroke: .6vh #7c2d12; text-shadow: 0 0 4vh #f59e0b, 0 0 9vh #ea580c;
+               transform: scale(2.4); opacity: 0; transition: transform .5s cubic-bezier(.2,1.6,.4,1), opacity .3s; }
+  #duel .who { font-size: 7vh; font-weight: 900; color: #fff7ed; margin-top: 1vh; letter-spacing: .08em;
+               -webkit-text-stroke: .3vh #7c2d12; text-shadow: 0 0 3vh #f59e0b;
+               opacity: 0; transform: translateY(3vh); transition: opacity .6s .9s, transform .6s .9s; }
+  #duel.show .big { transform: scale(1); opacity: 1; }
+  #duel.show .who { opacity: 1; transform: none; }
+  /* マス目モードのプレイヤー名とライフ（手前 = プレイヤー1、奥 = プレイヤー2。奥は逆さにして向こうから読める向き）*/
+  .gband { position: absolute; left: 0; right: 0; display: none; z-index: 10;   /* 決着の演出より手前（ボタンを押せるように） */
+            align-items: center; justify-content: center;
+           gap: 1vw; font-family: -apple-system, "Hiragino Sans", sans-serif; font-weight: 900; color: #fff; }
+  body.grid.glp .gband { display: flex; }
+  .gband.top { top: 0; transform: rotate(180deg); }
+  .gband.bottom { bottom: 0; }
+  /* 帯の中の並びは文字の長さで動かないよう幅を固定する（ボタンの位置をカメラ側で覚えるため） */
+  .gband .nm { font-size: 3vh; letter-spacing: .03em; width: 10vw; text-align: center; overflow: hidden; white-space: nowrap; }
+  .gband .lp { font-size: 3.9vh; font-variant-numeric: tabular-nums; width: 11vw; text-align: center; }
+  /* ボタンは帯の端（持ち主から見て左 = 融合デッキの側）に寄せる。真ん中〜右だと、魔法・罠のマスにカードを置く手・
+     デッキから引く手が触れて押したことになった。融合デッキのマスは検知しないので、その脇なら手が来てもよい */
+  .gband .tbs { display: flex; align-items: center; gap: 0.5vw; height: 66%; order: -1; margin-right: auto; padding-left: 0.8vw; }
+  .gband .nm { margin-left: auto; }
+  .gband .tbs2 { order: 10; margin-right: 0; margin-left: 0.8vw; padding-left: 0; padding-right: 0.8vw; height: 80%; gap: 0.7vw; }
+  /* 帯: 濃い色のグラデーション＋マス目の側に細い金の線（奥の帯は逆さなので、同じ指定で盤面の側に来る） */
+  #gb0 { background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%) !important; }
+  #gb1 { background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%) !important; }
+  .gband { border-top: 2px solid #d4af37; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); box-sizing: border-box; }
+  /* ボタン: 丸みのある青いチップ（指が乗った時に見分けやすいよう、青い地に白い文字はそのまま） */
+  .gband .tb { width: 3.4vw; height: 100%; border-radius: 999px; border: 2px solid rgba(255,255,255,.9); display: flex;
+               align-items: center; justify-content: center; font-size: 2.1vh; font-weight: 800; letter-spacing: .02em;
+               box-sizing: border-box; background: linear-gradient(180deg, #3b82f6, #1d4ed8) !important;
+               box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0.3vh 0.6vh rgba(0,0,0,.35);
+               font-variant-numeric: tabular-nums; outline: 0 solid #facc15; outline-offset: 0.4vh; transition: outline-width .25s; }
+  .gband .tb.wide { width: 2.9vw; margin-right: 2.2vw; }
+  /* 設定の画面（帯の歯車）: マス目の上を全部覆う。ボタンはほかと同じ青（指を見分けるため）。選んでいるものは太い黄色の縁 */
+  #setui { position: absolute; display: none; z-index: 12; background: rgba(8,12,30,.96); border: 3px solid #93c5fd; border-radius: 2vh;
+           box-sizing: border-box; color: #fff; font-family: "Hiragino Sans", sans-serif; }
+  #setui.show { display: block; }
+  #setui .sbox { position: absolute; inset: 3%; display: flex; flex-direction: column; gap: 2.5%; }
+  /* 手前から手を伸ばす前提: 戻る・閉じるは奥の両端（選ぶボタンを押す腕が通らない）、選ぶボタンは手前に寄せる */
+  /* 手前から手を伸ばす前提: ボタンは全部、押す人の手前の端に 1 列（戻る＝左端・閉じる＝右端）。腕がほかのボタンの上を通らない。
+     多すぎて入らない時だけ奥へ 2 列目（wrap-reverse） */
+  #setui .stitle { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 6vh; font-weight: 900; opacity: .9; }
+  #setui .srow { display: flex; flex-wrap: wrap-reverse; gap: 1.6vh 0.5vw; align-items: stretch; }
+  #setui .srow .tb { flex: 1 1 0; min-width: 5vw; height: 13vh; padding: 0 .3vw; }
+  #setui .srow .tb.nav { flex: 0 0 4.6vw; min-width: 0; }
+  #setui .srow .tb.nav.close { margin-left: 0.8vw; }
+  #setui .srow .tb.nav.back { margin-right: 0.8vw; }
+  #setui .tb .sic svg { width: 6vh; height: 6vh; display: block; }
+  #setui .tb { position: relative; background: #1e40af !important; border: 3px solid #fff; border-radius: 1.6vh; display: flex; flex-direction: column;
+               align-items: center; justify-content: center; min-height: 11vh; padding: 0 1vw; box-sizing: border-box; color: #fff;
+               outline: 0 solid #facc15; outline-offset: 0.5vh; transition: outline-width .25s; }
+  #setui .tb.hit { outline-width: 5px; transition: none; }
+  /* ボタンが細いので、名前・ファイル名は 2 行まで折り返す */
+  #setui .tb b { font-size: 2vh; font-weight: 900; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden;
+                 display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: keep-all; overflow-wrap: anywhere; }
+  #setui .tb small { font-size: 1.45vh; font-weight: 700; opacity: .9; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden;
+                     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; margin-top: .4vh; }
+  #setui .tb.sel { border: 0.8vh solid #facc15; }
+  #setui .tb.sel b::before { content: "★ "; color: #facc15; }
+  #setui .tb .meter { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #setui .tb .meter rect { fill: none; stroke: #facc15; stroke-width: 6; }   /* リセット（絵だけ）。点数のボタンから離す */
+  .gband .tbs .tb:not(.wide) { width: 3.9vw; }               /* 点数のボタンは少し大きく（指が乗りやすい） */
+  .gband .tb .ico { width: 58%; height: 58%; }
+  .gband .tb.hit { outline-width: 5px; transition: none; }
+  /* − / ＋: 大きめの丸ボタン（長押し。メーターは丸の縁に沿って溜まる） */
+  .gband .tbs2 .tb { position: relative; width: auto; aspect-ratio: 1; font-size: 3.6vh; font-weight: 900; }
+  .gband .tbs2 .tb b { line-height: 1; margin-top: -0.3vh; }
+  .gband .tb .meter { position: absolute; inset: 4%; width: 92%; height: 92%; transform: rotate(-90deg); pointer-events: none; }
+  .gband .tb .meter circle { fill: none; stroke: #facc15; stroke-width: 10; stroke-linecap: round; }
+  /* 2人で使うサイコロ・コイン: マス目の横（カードを置く枠の外）の真ん中に、絵のボタンで縦に2つ */
+  #sidebtns { position: absolute; display: none; flex-direction: row; z-index: 10; }
+  body.grid.glp #sidebtns { display: flex; }
+  #sidebtns .tb { background: #1e40af; border: 3px solid #fff; border-radius: 1.2vh; box-sizing: border-box;
+                  display: flex; align-items: center; justify-content: center; outline: 0 solid #facc15; outline-offset: 0.5vh;
+                  transition: outline-width .25s; }
+  #sidebtns .tb.hit { outline-width: 5px; transition: none; }
+  #sidebtns .tb { position: relative; }
+  #sidebtns .icon { width: 62%; height: 62%; }
+  /* 長押しのメーター（ボタンの中、絵の周り）。押している間だけ見える。外に出すと隣のボタンが指と間違える */
+  #sidebtns .meter { position: absolute; inset: 4%; width: 92%; height: 92%; transform: rotate(-90deg); }
+  #sidebtns .meter circle { fill: none; stroke: #facc15; stroke-width: 9; stroke-linecap: round; }
+  .gband .lp b { font-size: 1.8vh; margin-right: .5vw; padding: .2vh .5vw; border-radius: .6vh; background: #d4af37;
+                 color: #1c1917; vertical-align: .5vh; letter-spacing: .05em; }
+  .gband .lp .val { letter-spacing: .04em; text-shadow: 0 0 1.2vh rgba(212,175,55,.45); }
+  .gband .nm { font-weight: 700; opacity: .92; }
+  /* 入力中の数値: − / ＋ の手前に黄色いチップで（空の時は見えない） */
+  .gband .pd { order: 9; font-size: 2.6vh; width: 7vw; text-align: center; white-space: nowrap; }
+  .gband .pd span { display: inline-block; padding: .3vh .8vw; border-radius: 999px; background: #fde047; color: #1c1917;
+                    font-variant-numeric: tabular-nums; }
+  .gband .pd small { font-size: 1.6vh; margin-right: .4vw; opacity: .7; }
+  #tableroll { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  /* バトルフェイズ: 帯のいつものボタンを隠し、攻撃するモンスター（攻撃先）の列の真下にボタン。ライフは右端に */
+  .gband .bbs { position: absolute; inset: 0; pointer-events: none; }
+  .gband.battling { justify-content: flex-end; padding-right: 1vw; }
+  .gband.battling .tbs, .gband.battling .nm, .gband.battling .pd, .gband.battling .dl { display: none; }
+  .gband .bbs .tb { position: absolute; top: 10%; height: 80%; width: auto; min-width: 6vw; padding: 0 1vw; flex-direction: column;
+                    line-height: 1.05; font-size: 2.3vh; white-space: nowrap; }
+  .gband .bbs .tb b, .gband .bbs .tb small { display: block; white-space: nowrap; }
+  .gband .bbs .tb small { font-size: 1.9vh; font-weight: 800; opacity: .95; }
+  .gband .bbs .tb.end { min-width: 5vw; }
+  /* ライフの入力の数字: 四角く小さく */
+  .gband .bbs .tb.num { min-width: 0; width: auto; aspect-ratio: 1; padding: 0; font-size: 3.4vh; }
+  .gband .bbs .tb.icon svg.icon { width: 66%; height: 66%; display: block; }
+  .gband .bbs .bdisp { position: absolute; top: 10%; height: 80%; display: flex; flex-direction: column; justify-content: center;
+                       align-items: center; padding: 0 1vw; border-radius: 1.2vh; background: rgba(0,0,0,.45); color: #fde68a;
+                       font-weight: 900; font-size: 3.2vh; white-space: nowrap; }
+  .gband .bbs .bdisp small { font-size: 1.8vh; color: #fff; }
+  /* 初期画面: 帯には「デュエル開始」のボタンだけ（持ち主から見て左端）。盤面は「デュエル開始を待つ」画面で覆う */
+  .gband .sbs { display: none; align-items: center; height: 80%; order: -1; margin-right: auto; padding-left: 0.8vw; }
+  .gband.idle .sbs { display: flex; }
+  .gband.idle .tbs, .gband.idle .pd, .gband.idle .dl { display: none; }
+  .gband .sbs .tb { position: relative; width: 15vw; font-size: 3vh; letter-spacing: .12em; }
+  #title { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .8s;
+           overflow: hidden; font-family: "Hiragino Mincho ProN", serif; }
+  /* 暗くする幕はキャンバスで描き、デッキを置くマスだけ穴を開けて光らせる（drawTitleDim） */
+  #title canvas.dim { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* 枠はマスのすぐ外に描く（マスの中を光らせると、カメラがデッキの有無を見誤る。初期画面でもデッキを見ている） */
+  #title .deckspot { position: absolute; box-sizing: border-box; border: 0.7vh solid #facc15; border-radius: 1.2vh;
+                     box-shadow: 0 0 3vh #facc15, 0 0 7vh rgba(250,204,21,.6);
+                     animation: dspot 1.3s ease-in-out infinite; }
+  #title .deckspot.ready { border-color: #67e8f9; animation: dready 2.4s ease-in-out infinite;
+                           box-shadow: 0 0 3vh #22d3ee, 0 0 8vh rgba(34,211,238,.6); }
+  #title .deckspot.ready .lbl { color: #a5f3fc; text-shadow: 0 0 1.5vh #000, 0 0 2vh #06b6d4; }
+  @keyframes dready { 50% { box-shadow: 0 0 4vh #67e8f9, 0 0 10vh rgba(103,232,249,.75); } }
+  #deckfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #title .deckspot .lbl { position: absolute; left: 50%; white-space: nowrap; font-family: -apple-system, "Hiragino Sans", sans-serif;
+                          font-weight: 900; font-size: 3.2vh; color: #fde047; letter-spacing: .1em; text-shadow: 0 0 1.5vh #000, 0 0 2vh #f59e0b; }
+  #title .deckspot.p0 .lbl { top: -5.2vh; transform: translateX(-50%); }
+  #title .deckspot.p1 .lbl { bottom: -5.2vh; transform: translateX(-50%) rotate(180deg); }
+  @keyframes dspot { 50% { box-shadow: 0 0 5vh #fde047, 0 0 11vh rgba(250,204,21,.8); border-color: #fff7cc; } }
+  #title.show { opacity: 1; }
+  #title .ring { position: absolute; left: 50%; top: 50%; width: 70vh; height: 70vh; margin: -35vh 0 0 -35vh; border-radius: 50%;
+                 background: conic-gradient(from 0deg, transparent, rgba(212,175,55,.35), transparent 30%, rgba(147,197,253,.25), transparent 60%, rgba(212,175,55,.35), transparent);
+                 -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%, #000 64%, transparent 65%, transparent 80%, #000 81%, #000 82%, transparent 83%);
+                 animation: tspin 24s linear infinite; }
+  #title .ring.r2 { width: 52vh; height: 52vh; margin: -26vh 0 0 -26vh; animation-direction: reverse; animation-duration: 16s; }
+  @keyframes tspin { to { transform: rotate(360deg); } }
+  #title .half, #starttxt .half { position: absolute; left: 0; right: 0; height: 50%; display: flex; flex-direction: column;
+                                  align-items: center; justify-content: center; }
+  #title .half.top, #starttxt .half.top { top: 0; transform: rotate(180deg); }
+  #title .half.bottom, #starttxt .half.bottom { bottom: 0; }
+  #title .big { font-size: 11vh; font-weight: 900; letter-spacing: .25em; color: transparent; line-height: 1.1;
+                background: linear-gradient(180deg, #fff7cc 0%, #facc15 45%, #b45309 100%); -webkit-background-clip: text; background-clip: text;
+                filter: drop-shadow(0 0 2vh rgba(250,204,21,.55)); animation: tglow 2.4s ease-in-out infinite; }
+  #title .sub { font-size: 3vh; color: #e0e7ff; margin-top: 1.2vh; letter-spacing: .1em; font-family: -apple-system, "Hiragino Sans", sans-serif;
+                font-weight: 700; opacity: .9; }
+  @keyframes tglow { 50% { filter: drop-shadow(0 0 4vh rgba(250,204,21,.95)); } }
+  /* デュエル開始の演出: 光・魔法陣・稲妻（#startfx）と、上下それぞれのプレイヤー向きの文字（#starttxt）*/
+  #startfx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  #starttxt { position: absolute; inset: 0; z-index: 6; pointer-events: none; font-family: "Hiragino Mincho ProN", serif; }
+  #starttxt .big { font-size: 14vh; font-weight: 900; letter-spacing: .08em; line-height: 1.05; white-space: nowrap; color: #fde047;
+                   -webkit-text-stroke: .5vh #7c2d12; text-shadow: 0 0 4vh #f59e0b, 0 0 10vh #ea580c;
+                   transform: scale(3); opacity: 0; transition: transform .45s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
+  #starttxt .sub { font-size: 6vh; font-weight: 900; color: #fff7ed; -webkit-text-stroke: .25vh #7c2d12; text-shadow: 0 0 3vh #f59e0b;
+                   margin-top: 1vh; opacity: 0; transform: translateY(3vh); transition: opacity .5s .35s, transform .5s .35s; white-space: nowrap; }
+  #starttxt.show .big { transform: scale(1); opacity: 1; }
+  #starttxt.show .sub { opacity: 1; transform: none; }
+  #starttxt.p0 .big { color: #dbeafe; -webkit-text-stroke-color: #1e3a8a; text-shadow: 0 0 4vh #3b82f6, 0 0 10vh #1d4ed8; }
+  #starttxt.p1 .big { color: #fee2e2; -webkit-text-stroke-color: #7f1d1d; text-shadow: 0 0 4vh #ef4444, 0 0 10vh #b91c1c; }
+  .gband .bbs .tb .meter, .gband .sbs .tb .meter { inset: 0; width: 100%; height: 100%; transform: none; }
+  .gband .bbs .tb .meter rect, .gband .sbs .tb .meter rect { fill: none; stroke: #facc15; stroke-width: 6; }
+  .gband .bmsg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .5vh 1.4vw; border-radius: 999px;
+                 background: #fde047; color: #1c1917; font-size: 2.6vh; white-space: nowrap; opacity: 0; transition: opacity .3s;
+                 pointer-events: none; z-index: 2; }
+  .gband .bmsg.show { opacity: 1; }
+  .gband .dl { font-size: 3vh; width: 5vw; white-space: nowrap; text-align: center; opacity: 0; transition: opacity .3s; }
+  .gband.down .dl { opacity: 1; color: #fecaca; } .gband.up .dl { opacity: 1; color: #bbf7d0; }
+  .gband.zero .lp { color: #fca5a5; }
+  #roll { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          background: rgba(0,0,0,.45); opacity: 0; transition: opacity .3s; pointer-events: none; font-family: -apple-system, "Hiragino Sans", sans-serif; }
+  #roll.show { opacity: 1; }
+  #roll .cap { color: #e7e9ee; font-size: 4vh; font-weight: 800; margin-top: 4vh; letter-spacing: .1em; min-height: 6vh; }
+  .die { width: 26vh; height: 26vh; background: #fafafa; border-radius: 4vh; box-shadow: 0 2vh 6vh rgba(0,0,0,.6), inset 0 -1.2vh 0 #d4d4d8;
+         display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 3.5vh; box-sizing: border-box; }
+  .die.rolling { animation: tumble .18s linear infinite; }
+  .die i { width: 5.2vh; height: 5.2vh; border-radius: 50%; background: #111; place-self: center; visibility: hidden; }
+  .die i.on { visibility: visible; } .die.one i.on { background: #dc2626; width: 7vh; height: 7vh; }
+  @keyframes tumble { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(.9); } 100% { transform: rotate(360deg) scale(1); } }
+  .coin { width: 28vh; height: 28vh; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+          background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309); border: 1.2vh solid #fbbf24;
+          box-shadow: 0 2vh 6vh rgba(0,0,0,.6); color: #78350f; font-size: 12vh; font-weight: 900; font-family: "Hiragino Mincho ProN", serif; }
+  .coin.ura { background: radial-gradient(circle at 35% 30%, #e8c9a0, #8b5a2b 60%, #3f2412); border-color: #a87b4f; color: #24130a; }
+  .coin.flipping { animation: flip .22s linear infinite; }
+  @keyframes flip { 0% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+  /* カード置き場のマス目（プロジェクターで机に映す）。白地に黒い線 = カメラで線から位置を合わせられる */
+  /* キャンバスは画素数（画面の倍率 × 大きさ）で描くので、表示の大きさは画面に合わせる。指定しないと 4K の
+     プロジェクター（倍率 2）で絵が 2 倍に映り、マス目がはみ出した */
+  #pgrid, #xswirl, #fx, #tableroll { width: 100%; height: 100%; }
+  #pgrid { position: absolute; inset: 0; z-index: 1; background: #fff; display: none; }
+  body.grid #pgrid { display: block; }
+  #xswirl { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: none; }
+  body.grid #xswirl { display: block; }
+  body.grid .lpbox, body.grid #hint { display: none; }
+  #fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  /* 絵柄「モダン」: くすみ色の帯とシャンパンゴールドの細い線 */
+  body.theme-modern #gb0 { background: linear-gradient(180deg, #3b4a55 0%, #26313a 100%) !important; }
+  body.theme-modern #gb1 { background: linear-gradient(180deg, #6e4a57 0%, #432a34 100%) !important; }
+  body.theme-modern .gband { border-top-color: #d8c3a5; font-weight: 600; letter-spacing: .04em; }
+  body.theme-modern .gband .lp b { background: #d8c3a5; font-weight: 700; }
+  body.theme-modern .gband .lp .val { text-shadow: none; font-weight: 300; }
+  /* 絵柄「デュエルフィールド」: 濃紺と深紅の帯、金の線 */
+  body.theme-duel #gb0 { background: linear-gradient(180deg, #2a2d52 0%, #15162b 100%) !important; }
+  body.theme-duel #gb1 { background: linear-gradient(180deg, #4d2332 0%, #26101a 100%) !important; }
+  body.theme-duel .gband { border-top-color: #c9a46a; }
+  body.theme-duel .gband .nm, body.theme-duel .gband .lp { font-family: "Hiragino Mincho ProN", serif; }
+  /* 盤面の絵柄を変えるボタン（マス目の左の余白の真ん中。長押し） */
+  #themebtn { position: absolute; display: none; z-index: 10; }
+  body.grid.glp #themebtn { display: flex; }
+  #themebtn .tb { position: relative; background: #1e40af; border: 3px solid #fff; border-radius: 1.2vh; box-sizing: border-box;
+                  display: flex; align-items: center; justify-content: center; outline: 0 solid #facc15; outline-offset: 0.5vh;
+                  transition: outline-width .25s; }
+  #themebtn .tb.hit { outline-width: 5px; transition: none; }
+  #themebtn .icon { width: 62%; height: 62%; }
+  #themebtn .meter { position: absolute; inset: 4%; width: 92%; height: 92%; transform: rotate(-90deg); }
+  #themebtn .meter circle { fill: none; stroke: #facc15; stroke-width: 9; stroke-linecap: round; }
+  @keyframes pop { 0% { opacity: 0; top: -2vh; } 15% { opacity: 1; top: -6vh; } 70% { opacity: 1; } 100% { opacity: 0; top: -9vh; } }
+</style>
+</head>
+<body>
+<div class="lpbox" id="lp0"><div class="delta"></div><div class="name"></div><div><span class="lbl">LP</span><span class="val">8000</span></div></div>
+<div class="lpbox" id="lp1"><div class="delta"></div><div class="name"></div><div><span class="lbl">LP</span><span class="val">8000</span></div></div>
+<canvas id="pgrid"></canvas>
+<canvas id="xswirl"></canvas>
+<div id="setui"><div class="sbox"><div class="stitle"></div><div class="srow"></div></div></div>
+<div id="sidebtns"></div>
+<div id="themebtn"></div>
+<div class="gband bottom" id="gb0" style="background:#1d4ed8"><span class="nm"></span><span class="lp"><b>LP</b><span class="val">8000</span></span><span class="dl"></span><span class="pd"></span><span class="tbs" data-p="0"></span><span class="tbs tbs2" data-p="0"></span><span class="bbs" data-p="0"></span><span class="sbs" data-p="0"></span><span class="bmsg"></span></div>
+<div class="gband top" id="gb1" style="background:#b91c1c"><span class="nm"></span><span class="lp"><b>LP</b><span class="val">8000</span></span><span class="dl"></span><span class="pd"></span><span class="tbs" data-p="1"></span><span class="tbs tbs2" data-p="1"></span><span class="bbs" data-p="1"></span><span class="sbs" data-p="1"></span><span class="bmsg"></span></div>
+<canvas id="fx"></canvas>
+<canvas id="tableroll"></canvas>
+<div id="title"><canvas class="dim"></canvas><div class="spots"></div><canvas id="deckfx"></canvas><div class="ring"></div><div class="ring r2"></div>
+  <div class="half top"><div class="big">DUEL</div><div class="sub">デッキを置いて「デュエル開始」を長押し</div></div>
+  <div class="half bottom"><div class="big">DUEL</div><div class="sub">デッキを置いて「デュエル開始」を長押し</div></div>
+</div>
+<canvas id="startfx"></canvas>
+<div id="starttxt"><div class="half top"><div class="big"></div><div class="sub"></div></div>
+  <div class="half bottom"><div class="big"></div><div class="sub"></div></div></div>
+<div id="duel"><canvas id="duelfx"></canvas>
+  <div class="half top"><div class="big">決着！</div><div class="who"></div></div>
+  <div class="half bottom"><div class="big">決着！</div><div class="who"></div></div>
+</div>
+<div id="roll"><div id="rollobj"></div><div class="cap" id="rollcap"></div></div>
+<div id="hint"><b>card-fx ステージ</b><br>クリックで全画面 ／ 外部モニターやプロジェクターの画面に移してから全画面にします<br><span id="count"></span></div>
+<script src="/fx/cardfx.js"></script>
+<script src="/fx/duelfx.js"></script>
+<script>
+// 映像はミュート再生（音は Python 側で鳴らしているので、遅延が小さく映像と二重にならない）
+const clips = {};
+let current = null;
+
+async function load() {
+  const data = await (await fetch("/api/cards")).json();
+  // 動画はメディア用ポートから（Chrome の同時接続6本の上限を通知・操作と分け合わないため）
+  const base = data.media_port ? `${location.protocol}//${location.hostname}:${data.media_port}` : "";
+  for (const v of Object.values(clips)) v.remove();
+  for (const k of Object.keys(clips)) delete clips[k];
+  for (const [name, file] of Object.entries(data.video_files)) {
+    const v = document.createElement("video");
+    v.src = base + "/media/videos/" + encodeURIComponent(file);
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.onended = () => { if (current === v) { v.classList.remove("show"); current = null; } };
+    document.body.appendChild(v);
+    clips[name] = v;
+  }
+  document.getElementById("count").textContent = `映像 ${Object.keys(clips).length} 本を読み込みました`;
+}
+
+function play(name) {
+  const v = clips[name];
+  if (!v) return;
+  if (current && current !== v) { current.pause(); current.classList.remove("show"); }
+  current = v;
+  v.currentTime = 0;
+  v.play().catch(() => {});
+  v.classList.add("show");
+  document.getElementById("hint").style.opacity = 0;
+}
+
+function stop() {
+  if (current) { current.pause(); current.classList.remove("show"); current = null; }
+}
+
+// ---- ライフ ----
+const shown = [null, null];
+function animateTo(i, target) {
+  const els = document.querySelectorAll(`#lp${i} .val, #gb${i} .val`);
+  const from = shown[i] ?? target; shown[i] = target;
+  const t0 = performance.now(), dur = Math.min(2000, 600 + Math.abs(target - from) / 3);   // audio.lp_count_duration と同じ
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur);   // 一定の速さで数字が減っていく
+    els.forEach(el => el.textContent = Math.round(from + (target - from) * k));
+    if (k < 1 && shown[i] === target) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function renderLp(lp, player, delta) {
+  for (const i of [0, 1]) {
+    const box = document.getElementById("lp" + i);
+    box.querySelector(".name").textContent = lp.names[i];
+    box.classList.toggle("zero", lp.lp[i] === 0);
+    const gb = document.getElementById("gb" + i);
+    gb.querySelector(".nm").textContent = lp.names[i]; gb.classList.toggle("zero", lp.lp[i] === 0);
+    if (shown[i] !== lp.lp[i]) animateTo(i, lp.lp[i]);
+  }
+  if (player !== null && player !== undefined && delta) {
+    const box = document.getElementById("lp" + player), d = box.querySelector(".delta");
+    box.classList.remove("down", "up"); void box.offsetWidth;   // アニメーションをやり直す
+    d.textContent = (delta < 0 ? "−" : "＋") + Math.abs(delta);
+    box.classList.add(delta < 0 ? "down" : "up");
+    clearTimeout(box._h); box._h = setTimeout(() => box.classList.remove("down", "up"), 1500);
+    const gb = document.getElementById("gb" + player);
+    gb.querySelector(".dl").textContent = d.textContent;
+    gb.classList.remove("down", "up"); gb.classList.add(delta < 0 ? "down" : "up");
+    clearTimeout(gb._h); gb._h = setTimeout(() => gb.classList.remove("down", "up"), 2500);
+  }
+}
+
+// ---- サイコロ・コイン ----
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieEl(n) {
+  const d = document.createElement("div"); d.className = "die" + (n === 1 ? " one" : "");
+  for (let k = 0; k < 9; k++) { const i = document.createElement("i"); if (PIPS[n].includes(k)) i.className = "on"; d.appendChild(i); }
+  return d;
+}
+function coinEl(face) { const c = document.createElement("div"); c.className = "coin" + (face === "裏" ? " ura" : ""); c.textContent = face; return c; }
+let rollTimer = null;
+function showRoll(ev) {
+  const box = document.getElementById("roll"), obj = document.getElementById("rollobj"), cap = document.getElementById("rollcap");
+  clearInterval(rollTimer); clearTimeout(box._h);
+  box.classList.add("show"); cap.textContent = "";
+  document.getElementById("hint").style.opacity = 0;
+  let n = 0;
+  const spin = () => {
+    obj.innerHTML = "";
+    const el = ev.kind === "dice" ? dieEl(1 + Math.floor(Math.random() * 6)) : coinEl(n % 2 ? "裏" : "表");
+    el.classList.add(ev.kind === "dice" ? "rolling" : "flipping"); obj.appendChild(el); n++;
+  };
+  spin();
+  rollTimer = setInterval(() => {
+    if (n < 10) return spin();
+    clearInterval(rollTimer);
+    obj.innerHTML = ""; obj.appendChild(ev.kind === "dice" ? dieEl(ev.result) : coinEl(ev.result));
+    cap.textContent = ev.kind === "dice" ? `${ev.result} が出た！` : `${ev.result}！`;
+    box._h = setTimeout(() => box.classList.remove("show"), 3000);
+  }, 90);
+}
+
+// ---- マス目（カード置き場）----
+const GBAND = 0.07;
+let gridBlank = new Set();   // カードが置かれて、文字・色を消して白くしているマス（ステージ側の番号）
+let gridSealed = new Set();   // サイコ・ショッカーで封印している魔法・罠ゾーン（ステージのマス）
+// 封印: マスを暗い紫に沈め、四隅から X に鎖、真ん中に錠前と封印の輪、左右の縁に縦の鎖。動かない絵（カメラの見本にする）。
+// カードを置いて白くしたマスでは、白い置き場の外（左右の縁の鎖・紫の縁）だけが見える
+function drawSeal(g, x, y, w, h, flip) {
+  const cx = x + w / 2, cy = y + h / 2, S = Math.min(w, h);
+  g.save();
+  g.fillStyle = "rgba(46,16,101,.55)"; g.fillRect(x + w * 0.03, y + h * 0.03, w * 0.94, h * 0.94);
+  g.strokeStyle = "#a855f7"; g.lineWidth = Math.max(2, S * 0.025); g.shadowColor = "#c084fc"; g.shadowBlur = S * 0.08;
+  g.strokeRect(x + w * 0.035, y + h * 0.035, w * 0.93, h * 0.93);
+  g.shadowBlur = 0;
+  const chain = (x0, y0, x1, y1, sp, lw) => {   // 輪が交互に向きを変える鎖
+    const L = Math.hypot(x1 - x0, y1 - y0), th = Math.atan2(y1 - y0, x1 - x0), n = Math.floor(L / sp);
+    g.save(); g.translate(x0, y0); g.rotate(th);
+    for (let i = 0; i <= n; i++) {
+      g.beginPath();
+      if (i % 2) g.ellipse(i * sp, 0, sp * 0.62, lw * 0.2, 0, 0, 7); else g.ellipse(i * sp, 0, sp * 0.62, lw * 0.55, 0, 0, 7);
+      g.stroke();
+    }
+    g.restore();
+  };
+  g.strokeStyle = "#d8b4fe"; g.lineWidth = Math.max(1.5, S * 0.018);
+  chain(x + w * 0.1, y + h * 0.1, x + w * 0.9, y + h * 0.9, S * 0.07, S * 0.09);
+  chain(x + w * 0.9, y + h * 0.1, x + w * 0.1, y + h * 0.9, S * 0.07, S * 0.09);
+  for (const sx of [0.065, 0.935]) chain(x + w * sx, y + h * 0.08, x + w * sx, y + h * 0.92, S * 0.06, S * 0.07);   // 左右の縁の縦の鎖
+  // 封印の輪と錠前（持ち主から見て上向き）
+  g.translate(cx, cy); if (flip) g.rotate(Math.PI);
+  g.strokeStyle = "#e9d5ff"; g.lineWidth = Math.max(2, S * 0.02);
+  g.beginPath(); g.arc(0, 0, S * 0.2, 0, 7); g.stroke();
+  g.fillStyle = "#3b0764"; g.beginPath(); g.arc(0, 0, S * 0.17, 0, 7); g.fill();
+  g.strokeStyle = "#f5d0fe"; g.lineWidth = Math.max(2, S * 0.03);
+  g.beginPath(); g.arc(0, -S * 0.03, S * 0.065, Math.PI, 0); g.stroke();              // 錠前のつる
+  g.fillStyle = "#e9d5ff"; g.beginPath(); g.roundRect(-S * 0.09, -S * 0.03, S * 0.18, S * 0.13, S * 0.02); g.fill();
+  g.fillStyle = "#3b0764"; g.beginPath(); g.arc(0, S * 0.025, S * 0.02, 0, 7); g.fill(); g.fillRect(-S * 0.008, S * 0.03, S * 0.016, S * 0.045);
+  g.restore();
+}
+let gridTokens = {};   // ステージのマス → トークン（engine.tokens）
+const TOKEN_BG = { sheep: [["#fbcfe8", "#f472b6"], ["#bae6fd", "#38bdf8"], ["#fef08a", "#facc15"], ["#f1f5f9", "#94a3b8"]],
+                   kuriboh: [["#ddd6fe", "#7c3aed"]] };
+// トークンのカード（守備表示 = 横向き）。持ち主から見て上が相手側。羊はふわふわの毛と黒い顔・巻いた角、
+// クリボーは茶色の毛玉に大きな目と緑の小さな手足（どちらもこの盤面用に描いた絵）
+function drawToken(g, x, y, w, h, tk, flip) {
+  // 盤面に描くのはステータスの札だけ（持ち主から見て手前の端に小さく）。羊・クリボーの絵は枠で囲まず、動く絵の層
+  // （#xswirl、tokenSpots）に描く。カメラはトークンのマスを見ない（engine: 動き・変化の判定から外す）
+  const bg = (TOKEN_BG[tk.kind] || TOKEN_BG.sheep)[(tk.idx || 0) % (TOKEN_BG[tk.kind] || TOKEN_BG.sheep).length];
+  const PW = w * 0.5, PH = Math.min(h * 0.24, PW * 0.5);   // 持ち主から見て右下の角に小さく
+  g.save(); g.translate(x + w / 2, y + h / 2); if (flip) g.rotate(Math.PI);
+  g.translate(w / 2 - PW / 2 - w * 0.03, h / 2 - PH / 2 - h * 0.03);
+  const gr = g.createLinearGradient(-PW / 2, 0, PW / 2, 0); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]);
+  g.fillStyle = gr; g.beginPath(); g.roundRect(-PW / 2, -PH / 2, PW, PH, PH * 0.2); g.fill();
+  // 表示形式: 縁の色（攻撃表示 赤・守備表示 青）と、札の左上に剣・盾の丸い印
+  const def = tk.defense !== false, pc = def ? "#2563eb" : "#dc2626";
+  g.lineWidth = Math.max(2.5, PH * 0.09); g.strokeStyle = pc; g.stroke();
+  g.save(); g.translate(-PW / 2, -PH / 2); const br = PH * 0.42;
+  g.fillStyle = pc; g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.5, br * 0.14); g.beginPath(); g.arc(0, 0, br, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = "#fff"; g.strokeStyle = "#fff"; g.lineJoin = "round"; g.lineCap = "round";
+  if (def) { g.beginPath(); g.moveTo(-br * 0.5, -br * 0.5); g.lineTo(br * 0.5, -br * 0.5); g.lineTo(br * 0.45, br * 0.05); g.quadraticCurveTo(0, br * 0.6, 0, br * 0.62); g.quadraticCurveTo(0, br * 0.6, -br * 0.45, br * 0.05); g.closePath(); g.fill(); }
+  else { g.lineWidth = br * 0.18; g.beginPath(); g.moveTo(-br * 0.45, br * 0.45); g.lineTo(br * 0.5, -br * 0.5); g.stroke(); g.beginPath(); g.moveTo(-br * 0.5, br * 0.1); g.lineTo(-br * 0.1, br * 0.5); g.stroke(); }
+  g.restore();
+  g.textBaseline = "middle"; g.textAlign = "center";
+  const fit = (txt, fs, wt, maxw) => { g.font = `${wt} ${fs}px "Hiragino Sans", sans-serif`; const tw = g.measureText(txt).width; if (tw > maxw) g.font = `${wt} ${fs * maxw / tw}px "Hiragino Sans", sans-serif`; };
+  const nm = tk.name || "トークン";
+  fit(nm, PH * 0.34, 900, PW * 0.9); g.fillStyle = "#1e293b"; g.fillText(nm, 0, -PH * 0.2);   // 1 行目: 名前
+  // 2 行目: 表示形式と、効果を受けた今の攻守（元々より上がった数字は緑、下がった数字は赤）
+  const pos = tk.defense !== false ? "守備　" : "攻撃　", sa = `攻${tk.atk ?? 0}`, sd = ` 守${tk.def ?? 0}`;
+  fit(pos + sa + sd, PH * 0.34, 800, PW * 0.88);
+  const ws = [pos, sa, sd].map(x => g.measureText(x).width), tot = ws[0] + ws[1] + ws[2];
+  const cl = (v, b) => b == null || v === b ? "#334155" : v > b ? "#15803d" : "#dc2626";
+  g.textAlign = "left"; let tx = -tot / 2;
+  [[pos, "#334155"], [sa, cl(tk.atk, tk.base_atk)], [sd, cl(tk.def, tk.base_def)]].forEach(([txt, c], i) => { g.fillStyle = c; g.fillText(txt, tx, PH * 0.23); tx += ws[i]; });
+  g.restore();
+}
+function drawSheep(g, x, y, A, idx, t = 0, def = true) {
+  // スケープ・ゴートの羊（カードの絵に合わせる）: 丸いふわふわの毛玉（橙・赤紫・青・赤）に、白っぽい巻いた角、小さな白い足。
+  // 攻撃表示: 角を前（相手側 = 上）に向けて身を低く突進の構え、怒った眉、足踏みで速く跳ねて後ろに土ぼこり
+  // 守備表示: 足も顔も毛の中に引っ込めて丸まり（目をつぶる）、ほとんど跳ねずにぷるぷる震える
+  const COL = [["#fdba74", "#ea580c"], ["#c0266d", "#6b0f3a"], ["#60a5fa", "#1d4ed8"], ["#f87171", "#b91c1c"]][idx % 4];
+  const ph = t * (def ? 1.5 : 5.0) + idx * 1.7, hop = Math.abs(Math.sin(ph));
+  const sq = def ? 0.9 : 1 - 0.1 * (1 - hop) ** 4, shiver = def ? Math.sin(t * 30 + idx) * A * 0.012 : 0;
+  g.save(); g.translate(x + shiver, y - hop * A * (def ? 0.02 : 0.12) + (1 - sq) * A * 0.45);
+  if (!def) {
+    g.fillStyle = "rgba(161,98,7,.35)";   // 後ろ（下）の土ぼこり
+    for (let i = 0; i < 3; i++) { const o = (t * 2.5 + i / 3) % 1; g.beginPath(); g.arc((i - 1) * A * 0.25, A * (0.62 + o * 0.25), A * (0.06 + o * 0.08), 0, 7); g.globalAlpha = 1 - o; g.fill(); }
+    g.globalAlpha = 1;
+    g.fillStyle = "#f8fafc"; g.strokeStyle = "rgba(71,85,105,.6)"; g.lineWidth = Math.max(1, A * 0.02);   // 足踏み
+    [-0.28, 0.28].forEach((lx, i) => { const st = Math.sin(ph * 2 + i * 3.1) * A * 0.07; g.beginPath(); g.ellipse(lx * A, A * 0.5 + st, A * 0.1, A * 0.07, 0, 0, 7); g.fill(); g.stroke(); });
+  }
+  g.scale(1 + (1 - sq) * 0.7, sq);
+  const R = A * 0.5, gr = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.1);
+  gr.addColorStop(0, "#fff7ed"); gr.addColorStop(0.25, COL[0]); gr.addColorStop(1, COL[1]);
+  g.beginPath();
+  for (let i = 0; i <= 36; i++) { const an = i / 36 * 6.283, rr = R * (1 + (def ? 0.04 : 0.08) * Math.sin(i * 2.7 + idx) + (i % 2 ? 0.04 : 0)); i ? g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : g.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+  g.closePath(); g.fillStyle = gr; g.fill(); g.strokeStyle = COL[1]; g.lineWidth = Math.max(1, A * 0.025); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = A * 0.03; g.lineCap = "round";   // 毛の渦
+  for (const [cx, cy, r] of [[-0.18, -0.1, 0.12], [0.15, 0.12, 0.1], [-0.05, 0.25, 0.08]]) { g.beginPath(); g.arc(cx * A, cy * A, r * A, 0.3, 4.2); g.stroke(); }
+  const fx2 = (idx % 2 ? 1 : -1);
+  if (def) {
+    // 丸まって顔を毛にうずめる: 顔は小さく半分だけ、目はつぶった弧
+    g.fillStyle = "#1f1720"; g.beginPath(); g.ellipse(fx2 * A * 0.12, -A * 0.36, A * 0.11, A * 0.07, 0, Math.PI, 0); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = A * 0.025; g.beginPath(); g.arc(fx2 * A * 0.12, -A * 0.4, A * 0.04, 0.2, Math.PI - 0.2); g.stroke();
+  } else {
+    // 前（上）をまっすぐ向いた顔と、怒った眉
+    g.fillStyle = "#1f1720"; g.beginPath(); g.ellipse(0, -A * 0.36, A * 0.17, A * 0.13, 0, 0, 7); g.fill();
+    g.fillStyle = "#fff"; for (const sx of [-1, 1]) { g.beginPath(); g.arc(sx * A * 0.07, -A * 0.37, A * 0.032, 0, 7); g.fill(); }
+    g.strokeStyle = "#fff"; g.lineWidth = A * 0.025;
+    for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * A * 0.13, -A * 0.46); g.lineTo(sx * A * 0.03, -A * 0.42); g.stroke(); }
+  }
+  // 巻いた角（攻撃表示は左右に 2 本、前へ突き出す。守備表示は 1 本、寝かせる）
+  g.fillStyle = "#fef3c7"; g.strokeStyle = "#a16207"; g.lineWidth = Math.max(1, A * 0.02);
+  for (const sd of def ? [-fx2] : [-1, 1]) {
+    g.save(); g.translate(sd * A * (def ? 0.08 : 0.2), -A * (def ? 0.4 : 0.44)); g.scale(sd, 1); if (!def) g.rotate(-0.5);
+    g.beginPath(); g.arc(0, 0, A * 0.15, Math.PI * 0.9, Math.PI * 2.2); g.arc(A * 0.03, A * 0.02, A * 0.09, Math.PI * 2.2, Math.PI * 0.9, true); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+function drawKuriboh(g, x, y, A, t = 0, idx = 0, def = true) {
+  // 攻撃表示: 前（相手側 = 上）へ身を乗り出し、両手の爪を振り上げて、怒った眉でぴょんぴょん速く跳ねる・後ろに勢いの線
+  // 守備表示: 低く縮こまり（あまり跳ねない）、両手で顔の前を覆い、目をぎゅっとつぶる（＞＜）
+  const ph = t * (def ? 1.8 : 4.6) + idx * 1.3, hop = Math.abs(Math.sin(ph));
+  const sq = def ? 0.86 + 0.03 * hop : 1 - 0.12 * (1 - hop) ** 4;
+  g.save(); g.translate(x, y - hop * A * (def ? 0.03 : 0.2) + (1 - sq) * A * 0.5 - (def ? 0 : A * 0.08)); g.scale(1 + (1 - sq) * 0.8, sq);
+  if (!def) {   // 勢いの線（後ろ = 下）
+    g.strokeStyle = "rgba(120,72,30,.55)"; g.lineWidth = A * 0.04; g.lineCap = "round";
+    for (const dx of [-0.3, 0, 0.3]) { const o = (t * 3 + dx) % 1; g.beginPath(); g.moveTo(dx * A, A * (0.7 + o * 0.2)); g.lineTo(dx * A, A * (0.95 + o * 0.2)); g.stroke(); }
+  }
+  const limb = (px, py, a, hand, k = 1) => {
+    g.save(); g.translate(px * A, py * A); g.rotate(a); g.scale(k, k);
+    g.fillStyle = hand ? "#f8fafc" : "#d6c7a1";   // 手は緑に白い爪（カードの絵）、足は薄い黄土
+    for (const f of [-1, 0, 1]) { g.beginPath(); g.moveTo(f * A * 0.06, 0); g.lineTo(f * A * 0.1, -A * 0.18); g.lineTo(f * A * 0.06 + A * 0.03, 0); g.fill(); }
+    g.fillStyle = hand ? "#4d9a2a" : "#d6c7a1"; g.beginPath(); g.arc(0, 0, A * 0.09, 0, 6.283); g.fill(); g.restore();
+  };
+  limb(-0.3, 0.6, Math.PI, false); limb(0.3, 0.6, Math.PI, false);
+  // ふさふさの茶色の毛（ギザギザの縁。攻撃表示は毛が逆立つ）
+  g.beginPath();
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, rr = A * (i % 2 ? 0.52 : def ? 0.6 : 0.68) * (1 + 0.04 * Math.sin(i * 3.1)); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.closePath();
+  const gr = g.createRadialGradient(0, -A * 0.05, A * 0.05, 0, 0, A * 0.62); gr.addColorStop(0, "#b7793a"); gr.addColorStop(0.55, "#5b3416"); gr.addColorStop(1, "#2a160a");
+  g.fillStyle = gr; g.fill(); g.strokeStyle = "#3f240f"; g.lineWidth = Math.max(1, A * 0.03); g.stroke();
+  g.lineCap = "round";
+  if (def) {   // ぎゅっとつぶった目（＞＜）
+    g.strokeStyle = "#f5f5f4"; g.lineWidth = A * 0.05;
+    for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * A * 0.32, -A * 0.14); g.lineTo(sx * A * 0.2, -A * 0.08); g.lineTo(sx * A * 0.32, -A * 0.02); g.stroke(); }
+    // 両手で顔の前を覆う（体の前に重ねる）
+    limb(-0.17, 0.2, 0.2, true, 1.6); limb(0.17, 0.2, -0.2, true, 1.6);
+  } else {   // 爪を振り上げ（交互にひっかく）、前をにらむ目と、怒った眉
+    const sw = Math.sin(ph * 2);
+    limb(-0.62, -0.3, -0.7 + sw * 0.35, true, 1.5); limb(0.62, -0.3, 0.7 + sw * 0.35, true, 1.5);
+    for (const sx of [-1, 1]) {
+      g.fillStyle = "#f5f5f4"; g.beginPath(); g.ellipse(sx * A * 0.24, -A * 0.08, A * 0.1, A * 0.08, 0, 0, 6.283); g.fill();
+      g.fillStyle = "#111827"; g.beginPath(); g.ellipse(sx * A * 0.22, -A * 0.1, A * 0.07, A * 0.07, 0, 0, 6.283); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(sx * A * 0.2, -A * 0.13, A * 0.022, 0, 6.283); g.fill();
+      g.strokeStyle = "#1c0f05"; g.lineWidth = A * 0.05;
+      g.beginPath(); g.moveTo(sx * A * 0.36, -A * 0.24); g.lineTo(sx * A * 0.12, -A * 0.16); g.stroke();
+    }
+  }
+  g.restore();
+}
+let gridBlankShape = {};   // スポット: モンスターのマスの明るい形（"v" 攻撃表示 = 縦 / "h" 守備表示 = 横。無ければ十字）
+let gridBlankFull = false;   // 校正で白い見本を撮る間は、スポットの絵柄でもマスを全部白くする
+let boardTheme = "classic", calibLines = false;   // calibLines: 線のない絵柄でも校正の間だけ線を描く   // 盤面の絵柄（classic / modern）
+let gridSize = [7, 4], gridMark = null, gridSquare = false, gridDark = true, gridExtra = true, gridLp = true;   // gridMark: 校正の時に黒く塗るマス（向きを調べる目印）
+function gridLayout() {
+  const W = innerWidth, H = innerHeight, [cols, rows] = gridSize;
+  // 正方形: 守備表示（横向き）のカードも収まるよう、映せる範囲いっぱいの正方形のマス
+  // 縦長: カード 86/59 ＋ 少し余裕（縦向きのカードだけ）
+  const ratio = gridSquare ? 1 : 1.45, band = gridLp ? GBAND : 0;   // band: 上下のプレイヤー名・ライフの帯（画面の高さ比）
+  const fit = gridLp ? 0.985 - 2 * band : (gridSquare ? 0.96 : 0.9);
+  const cw = Math.min(W * (gridSquare ? 0.96 : 0.92) / cols, H * fit / (rows * ratio)), ch = cw * ratio;
+  return { W, H, cols, rows, cw, ch, x0: (W - cw * cols) / 2, y0: (H - ch * rows) / 2 };
+}
+function drawGrid() {
+  const cv = document.getElementById("pgrid");
+  const { W, H, cols, rows, cw, ch, x0, y0 } = gridLayout();
+  cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio;
+  const g = cv.getContext("2d"); g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const img = boardTheme.startsWith("img:");   // 背景の画像（assets/backgrounds、置き場はデュエルフィールドと同じカードの形）
+  const modern = boardTheme === "modern", duel = boardTheme === "duel" || img, spot = boardTheme === "spot";
+  g.fillStyle = modern ? "#f6f3ee" : "#fff"; g.fillRect(0, 0, W, H);
+  if (img) drawImageMat(g, W, H, boardTheme.slice(4));
+  else if (duel) drawDuelMat(g, W, H, x0, y0, cols * cw, rows * ch);
+  if (spot) drawSpotMat(g, W, H);
+  // カードを置いて白くしたマスは真っ白（白くした時の見本と同じ。枠の色を測る基準）。ただし絵柄「スポット」は、
+  // 置き場（少し広げたカードの形、モンスターは十字）だけ白くする（gridBlankFull: 校正で全部白くして撮る時は全部）
+  g.fillStyle = "#fff";
+  for (const k of gridBlank) if (k < cols * rows && (!spot || gridBlankFull)) g.fillRect(x0 + (k % cols) * cw, y0 + Math.floor(k / cols) * ch, cw, ch);
+  extraSpots = [];
+  if (rows === 4 && cols >= 3) {
+    // 決闘の盤面らしく: カードの枠の色（モンスター＝橙、魔法＝緑、罠＝赤紫、融合＝紫）・金の縁取り・絵・名前。
+    // 各プレイヤーから読める向き。カードが置かれたマスは全部消して白くする（認識のため）
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      let z = zoneAt(r, c, rows, cols);
+      if ((z === "gy" && !gridDark) || (z === "extra" && !gridExtra)) z = "field";
+      if (gridBlank.has(r * cols + c)) {
+        if (spot && !gridBlankFull) {   // スポット: いつもの絵の上に、置き場だけ白く
+          const zz = zoneAt(r, c, rows, cols), x = x0 + c * cw, y = y0 + r * ch;
+          const shp = gridBlankShape[r * cols + c];
+          drawZoneSpot(g, x, y, cw, ch, z, r < rows / 2, shp);
+          if (gridSealed.has(r * cols + c)) drawSeal(g, x, y, cw, ch, r < rows / 2);   // 封印（白い置き場の外に見える）
+          g.fillStyle = "#fff"; g.fill(spotBlankPath(x, y, cw, ch, zz, shp));
+        }
+        continue;
+      }
+      (spot ? drawZoneSpot : duel ? drawZoneDuel : modern ? drawZoneModern : drawZone)(g, x0 + c * cw, y0 + r * ch, cw, ch, z, r < rows / 2);
+      if (gridSealed.has(r * cols + c)) drawSeal(g, x0 + c * cw, y0 + r * ch, cw, ch, r < rows / 2);
+    }
+  }
+  // トークン（スケープ・ゴートの羊・増殖のクリボー）: 空いたモンスターゾーンに守備表示（横向き）のカードとして描く。
+  // 盤面の一部として描くので、カメラはこの絵を「空のマス」として覚える（engine._token_tick）
+  tokenSpots = [];
+  for (const k in gridTokens) {
+    const kk = +k; if (kk >= cols * rows) continue;
+    const r = Math.floor(kk / cols), c = kk % cols, flip = r < rows / 2, tk = gridTokens[k];
+    drawToken(g, x0 + c * cw, y0 + r * ch, cw, ch, tk, flip);
+    // 動く絵（羊・クリボー）は札の上の空いた所に、枠なしで（swirlFrame が毎フレーム描く）
+    tokenSpots.push({ cx: x0 + (c + 0.5) * cw + (flip ? 1 : -1) * cw * 0.1, cy: y0 + (r + 0.5) * ch + (flip ? 1 : -1) * ch * 0.08, A: Math.min(cw, ch * 0.72) * 0.36,
+                      kind: tk.kind, idx: tk.idx || 0, flip, def: tk.defense !== false });
+  }
+  // 線はどの絵柄でも黒（カメラがマス目の位置を測る）。モダンはほんの少し暖かい黒
+  // 「デュエルフィールド」は線なし（校正の間だけ線を出す: calibLines）
+  if (!(duel || spot) || calibLines) {
+    const lw = Math.max(4, cw * 0.035);
+    g.lineCap = "square";
+    g.beginPath();
+    for (let c = 0; c <= cols; c++) { g.moveTo(x0 + c * cw, y0); g.lineTo(x0 + c * cw, y0 + rows * ch); }
+    for (let r = 0; r <= rows; r++) { g.moveTo(x0, y0 + r * ch); g.lineTo(x0 + cols * cw, y0 + r * ch); }
+    // 校正はカメラで「周りより暗い細い線」を探す。暗い地の絵柄（スポット）では黒い線が地に溶けて見つからないので、
+    // 線の両側に明るい縁を付ける（スポットの置き場の光に合わせた薄い青白）。明るい地の絵柄は黒い線だけ
+    if (spot) {
+      g.save(); g.shadowColor = "#bae6fd"; g.shadowBlur = lw * 1.5;
+      g.strokeStyle = "#e0f2fe"; g.lineWidth = lw * 3.2; g.stroke(); g.restore();
+    } else if (duel) {
+      g.strokeStyle = "#f5ecd7"; g.lineWidth = lw * 2.4; g.stroke();   // 羊皮紙の色の縁（まだらの地でも線が浮く）
+    }
+    g.strokeStyle = modern ? "#1d1b19" : spot ? "#0b1020" : "#000"; g.lineWidth = lw; g.stroke();
+  }
+  if (gridMark !== null && gridMark < cols * rows) {
+    g.fillStyle = "#000";
+    g.fillRect(x0 + (gridMark % cols) * cw, y0 + Math.floor(gridMark / cols) * ch, cw, ch);
+  }
+}
+// ---- 指で押すボタン（ライフ・サイコロ・コイン）。それぞれのプレイヤーのライフの帯の中に並べる ----
+// 帯の中の位置をマス目の単位にしてエンジンへ送り、エンジンがカメラ画像の四隅にして指を見張る。
+// 押した時は外側の枠だけ光らせる（ボタンの中の見た目を変えると、カメラが「指が乗った」と間違える）
+let touchOn = true;
+// 帯の左端: リセット・積み上げる数字・C。右端: − / ＋（長押しで反映。触れただけ・腕が通っただけでは変わらない）
+const RESET_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"
+  stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>`;   // ↺（リセット）
+// 2026-12-19: ライフの操作はあまり使わないので「ライフ」1 つにまとめた（押すと数字・対象・C・− / ＋ が出る。battle.py の life モード）
+// 2026-12-19: さらに、ライフ・サイコロ・コイン・絵柄・音楽は「設定」の中へ（battle.py の setmode）。両側の余白のボタンはやめた
+// 2026-12-19: デュエル中に使う「ツール」（道具箱: ライフ増減・サイコロ・コイン）と、「設定」（歯車: 盤面全体の設定の画面）に分けた
+const TOOL_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <rect x="2.5" y="8" width="19" height="12" rx="2"/><path d="M8.5 8V5.5h7V8"/><path d="M2.5 13h19"/><path d="M10.5 12v2.5h3V12"/></svg>`;
+const GEAR_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.6 3-.8.8 3 2.6 1.6-1.4 2.6 1.4 2.6-2.6 1.6-.8 3-3-.8L12 21.5l-1.6-2.6-3 .8-.8-3-2.6-1.6 1.4-2.6-1.4-2.6 2.6-1.6.8-3 3 .8z"/></svg>`;
+const TB = [["reset", RESET_ICON, 1], ["settings", GEAR_ICON, 1], ["tools", TOOL_ICON, 1], ["battle", "バトル"]];
+const TB_RIGHT = [];
+const LP_HOLD = 0.8;   // − / ＋ の長押し（秒）
+// 2人で使うボタン（player 2）。どちらから見ても同じ形の絵（サイコロの5の目・コイン）
+const SIDE_TB = [
+  ["dice", `<svg class="icon" viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="16" fill="#fff"/>
+    ${[[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#1e40af"/>`).join("")}</svg>`],
+  ["coin", `<svg class="icon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fde047" stroke="#fff" stroke-width="6"/>
+    <circle cx="50" cy="50" r="31" fill="none" stroke="#a16207" stroke-width="5"/>
+    <text x="50" y="53" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="900"
+      font-family="Hiragino Mincho ProN, serif" fill="#78350f">表</text></svg>`],
+];
+const SIDE_HOLD = 0.8;
+const SIDE_ON = false;
+// 帯の「設定」の絵のボタン（battle.py の icon）。余白のボタンと同じ絵
+const TB_ICON = { dice: () => SIDE_TB[0][1], coin: () => SIDE_TB[1][1], theme: () => THEME_ICON, mute: () => MUTE_ICON };   // 両側の余白のボタン（サイコロ・コイン・絵柄・音楽を止める）を出すか   // サイコロ・コインは長押し（秒）。触れただけ・腕が通っただけでは出ない
+const METER_C = 2 * Math.PI * 44;
+function placeSideButtons() {
+  const box = document.getElementById("sidebtns"), L = gridLayout();
+  // 横に並べる（奥のボタンへ手を伸ばす時に、手前のボタンに触れないように。どちらのプレイヤーからも同じ距離）
+  const margin = (L.W - L.cols * L.cw) / 2, gap = margin * 0.1, size = Math.min((margin * 0.94 - gap) / 2, L.cw * 0.45);
+  box.style.left = (L.x0 + L.cols * L.cw + (margin - 2 * size - gap) / 2) + "px";   // マス目の右の余白の真ん中
+  box.style.top = (L.H / 2 - size / 2) + "px";
+  box.style.gap = gap + "px";
+  box.innerHTML = "";
+  if (!touchOn || !SIDE_ON) return;   // 2026-12-19: サイコロ・コインは帯の「設定」の中へ（余白のボタンは出さない）
+  for (const [act, svg] of SIDE_TB) {
+    const e = document.createElement("span");
+    e.className = "tb"; e.dataset.id = `s-${act}`; e.dataset.act = act; e.dataset.p = "2"; e.dataset.hold = SIDE_HOLD;
+    e.style.width = e.style.height = size + "px";
+    e.innerHTML = svg + `<svg class="meter" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"
+      stroke-dasharray="${METER_C}" stroke-dashoffset="${METER_C}"/></svg>`;
+    box.appendChild(e);
+  }
+}
+// 盤面の絵柄を変えるボタン: マス目の左の余白の真ん中（2人で使う。長押しで次の絵柄）
+const THEME_ICON = `<svg class="icon" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round">
+  <path d="M50 10c-23 0-40 16-40 37 0 18 13 27 25 27 7 0 9 4 9 8 0 5 3 8 9 8 21 0 37-18 37-41C90 27 72 10 50 10z"/>
+  <circle cx="32" cy="42" r="6" fill="#fde68a" stroke="none"/><circle cx="50" cy="28" r="6" fill="#bbf7d0" stroke="none"/>
+  <circle cx="69" cy="38" r="6" fill="#fbcfe8" stroke="none"/></svg>`;
+// 音楽を止めるボタン（スピーカーに斜線。BGM・ピンチの曲・決着の曲と映像を止める = プレイ画面の「BGM・映像を止める」と同じ）
+const MUTE_ICON = `<svg class="icon" viewBox="0 0 100 100"><path d="M14 38h16l22-18v60L30 62H14z" fill="#fff"/>
+  <path d="M64 36l24 28M88 36L64 64" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>`;
+const SPEAKER_ICON = `<svg class="icon" viewBox="0 0 100 100"><path d="M14 38h16l22-18v60L30 62H14z" fill="#fff"/>
+  <path d="M62 38q8 12 0 24M72 28q16 22 0 44" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+function placeThemeButton() {
+  // マス目の左の余白の真ん中に横に 2 つ（絵柄・音楽を止める）。右の余白のサイコロ・コインと同じ大きさ・並び
+  const box = document.getElementById("themebtn"), L = gridLayout();
+  const margin = (L.W - L.cols * L.cw) / 2, gap = margin * 0.1, size = Math.min((margin * 0.94 - gap) / 2, L.cw * 0.45);
+  box.style.left = (L.x0 - margin + (margin - 2 * size - gap) / 2) + "px";
+  box.style.top = (L.H / 2 - size / 2) + "px";
+  box.style.gap = gap + "px";
+  box.innerHTML = "";
+  if (!touchOn || !SIDE_ON) return;   // 絵柄・音楽を止めるも「設定」の中へ
+  for (const [act, svg] of [["theme", THEME_ICON], ["music_stop", MUTE_ICON]]) {
+    const e = document.createElement("span");
+    e.className = "tb"; e.dataset.id = `s-${act}`; e.dataset.act = act; e.dataset.p = "2"; e.dataset.hold = SIDE_HOLD;
+    e.style.width = e.style.height = size + "px";
+    e.innerHTML = svg + `<svg class="meter" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"
+      stroke-dasharray="${METER_C}" stroke-dashoffset="${METER_C}"/></svg>`;
+    box.appendChild(e);
+  }
+}
+// ボタンはすべて数字のボタンと同じ色（青い地に白い文字）。赤など暗く映る色だと、指が乗っても見分けにくい
+const TB_COLOR = {};
+function makeTouchButtons() {
+  placeSideButtons();
+  placeThemeButton();
+  for (const box of document.querySelectorAll(".gband .tbs")) {
+    const p = +box.dataset.p, right = box.classList.contains("tbs2");
+    box.innerHTML = "";
+    if (!touchOn) continue;
+    for (const [act, label, wide] of right ? TB_RIGHT : TB) {
+      const e = document.createElement("span"), [bg, ink] = TB_COLOR[act] || ["#1e40af", "#fff"];
+      e.className = "tb" + (wide ? " wide" : ""); e.dataset.id = `p${p}-${act}`; e.dataset.act = act;
+      if (label.startsWith("<")) e.innerHTML = label; else e.textContent = label;
+      if (act === "battle") { e.style.marginLeft = "1.6vw"; e.style.width = "5.2vw"; }   // 離す・文字の分広く
+      if (act === "tools" || act === "settings") e.style.marginRight = "0.9vw";   // 離す・文字の分広く
+      if (right || act === "reset" || act === "battle" || act === "settings" || act === "tools") {   // 長押し: 押している間、ボタンの中にメーター（リセットは 1 秒）
+        e.dataset.hold = act === "reset" ? 1.0 : LP_HOLD;
+        e.style.position = "relative";
+        e.innerHTML = `${label.startsWith("<") ? label : `<b>${label}</b>`}<svg class="meter" viewBox="0 0 100 100" preserveAspectRatio="none"><circle cx="50" cy="50" r="44"
+          stroke-dasharray="${METER_C}" stroke-dashoffset="${METER_C}"/></svg>`;
+      }
+      e.style.background = bg; e.style.color = ink; e.style.borderColor = "#fff";
+      box.appendChild(e);
+    }
+  }
+  for (const box of document.querySelectorAll(".gband .sbs")) {   // 初期画面の「デュエル開始」（1 秒の長押し）
+    const p = +box.dataset.p;
+    box.innerHTML = "";
+    if (!touchOn) continue;
+    const e = document.createElement("span");
+    e.className = "tb"; e.dataset.id = `p${p}-duel_start`; e.dataset.act = "duel_start"; e.dataset.p = p; e.dataset.hold = 1.0;
+    e.innerHTML = `<b>デュエル開始</b><svg class="meter" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <rect x="3" y="3" width="94" height="94" rx="20" pathLength="${METER_C}" stroke-dasharray="${METER_C}" stroke-dashoffset="${METER_C}"/></svg>`;
+    box.appendChild(e);
+  }
+  for (const b of battleUi) if (b) renderBattle(b);   // バトルの間に並べ直した時
+  if (setView.open) renderSettings(setView);
+  clearTimeout(makeTouchButtons._h);
+  makeTouchButtons._h = setTimeout(postTouchLayout, 300);   // 並びが落ち着いてから位置を送る
+}
+function postTouchLayout() {
+  if (!document.body.classList.contains("grid") || !document.body.classList.contains("glp")) return;
+  const L = gridLayout(), buttons = [];
+  for (const e of document.querySelectorAll(".gband .tb, #sidebtns .tb, #themebtn .tb, #setui .tb")) {
+    const r = e.getBoundingClientRect(), p = e.dataset.p !== undefined ? +e.dataset.p : +e.closest(".tbs,.bbs,.sbs").dataset.p;
+    if (r.width < 2 || r.height < 2) continue;   // 隠れているボタン（バトルの間の点数のボタンなど）
+    buttons.push({ id: e.dataset.id, player: p, act: e.dataset.act, label: e.textContent, hold: +(e.dataset.hold || 0), ng: e.dataset.ng || "",
+                   rect: [(r.left - L.x0) / L.cw, (r.top - L.y0) / L.ch, (r.right - L.x0) / L.cw, (r.bottom - L.y0) / L.ch].map(v => +v.toFixed(3)) });
+  }
+  fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                         body: JSON.stringify({ action: "touch_layout", buttons }) }).catch(() => {});
+}
+function touchFlash(id) {
+  const e = document.querySelector(`.tb[data-id="${id}"]`); if (!e) return;
+  e.classList.add("hit"); clearTimeout(e._h); e._h = setTimeout(() => e.classList.remove("hit"), 120);
+}
+// ---- バトルフェイズのボタン（engine battle.py の battle_ui）。そのモンスターの列の真下に出す ----
+const BATTLE_HOLD = 0.5;
+let battleUi = [null, null];
+function renderBattle(ev) {
+  battleUi[ev.player] = ev;
+  const band = document.getElementById(`gb${ev.player}`), box = band.querySelector(".bbs"), L = gridLayout();
+  band.classList.toggle("battling", !!ev.on && touchOn);
+  // 長押しのメーターを空に戻す（「バトル」を押したまま帯のボタンが隠れると、離した時の 0 が届かず丸が残っていた）
+  band.querySelectorAll(".tbs .meter circle, .tbs .meter rect").forEach(c => c.setAttribute("stroke-dashoffset", METER_C));
+  box.innerHTML = "";
+  // バトルフェイズでない時の起動効果のボタン（デビル・フランケン）: いつものボタンはそのまま、そのモンスターの列の真下に
+  const list = ev.on ? (ev.buttons || []) : (ev.extra || []);
+  let slotX = band.clientHeight * 0.35;   // slot のあるボタン（ライフの入力）: 帯の端から順に横へ並べる
+  if (touchOn) for (const b of list) {
+    const e = document.createElement("span");
+    if (b.kind === "disp") {   // 押せない表示（入力中の数字と対象）。.tb ではないのでボタンにならない
+      e.className = "bdisp"; e.innerHTML = `<b>${b.label}</b>${b.sub ? `<small>${b.sub}</small>` : ""}`;
+      box.appendChild(e); e.style.left = slotX + "px"; slotX += e.offsetWidth + band.clientHeight * 0.3;
+      continue;
+    }
+    e.className = "tb" + (b.kind === "end" ? " end" : "") + (b.kind === "num" || b.icon ? " num" : "") + (b.icon ? " icon" : ""); e.dataset.id = `b${ev.player}-${b.id}`; e.dataset.act = `b:${b.id}`;
+    e.dataset.p = ev.player; e.dataset.hold = b.hold ?? BATTLE_HOLD;
+    e.innerHTML = `${b.icon && TB_ICON[b.icon] ? TB_ICON[b.icon]() : `<b>${b.label}</b>${b.sub ? `<small>${b.sub}</small>` : ""}`}<svg class="meter" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <rect x="3" y="3" width="94" height="94" rx="20" pathLength="${METER_C}" stroke-dasharray="${METER_C}" stroke-dashoffset="${METER_C}"/></svg>`;
+    box.appendChild(e);
+    if (b.slot != null) {
+      e.style.left = slotX + "px"; slotX += e.offsetWidth + band.clientHeight * (b.gap ?? 0.18);
+      continue;
+    }
+    if (!ev.on) {   // 起動効果のボタン: いつものボタン（「バトル」）のすぐ右（名前・ライフに重ねない）
+      const bt = band.querySelector('.tbs [data-act="battle"]'), br = band.getBoundingClientRect();
+      const r = bt ? bt.getBoundingClientRect() : null;
+      const right = r ? (ev.player ? br.right - r.left : r.right - br.left) : br.width * 0.3;
+      e.style.left = (right + band.clientHeight * 0.4 + list.indexOf(b) * (e.offsetWidth + band.clientHeight * 0.3)) + "px";
+      continue;
+    }
+    const X = L.x0 + ((b.col ?? (ev.player ? L.cols - 1 : 0)) + 0.5 + (b.off || 0) * (ev.player ? -1 : 1)) * L.cw, local = ev.player ? L.W - X : X;
+    e.style.left = (local - e.offsetWidth / 2) + "px";
+  }
+  clearTimeout(makeTouchButtons._h);
+  makeTouchButtons._h = setTimeout(postTouchLayout, 200);
+}
+// ---- 設定の画面（帯の歯車、battle.py settings_view）: マス目の上を全部覆って、開いた人の向きで ----
+let setView = { open: false };
+function renderSettings(ev) {
+  setView = ev;
+  const box = document.getElementById("setui"), L = gridLayout();
+  box.classList.toggle("show", !!ev.open && touchOn);
+  const row = box.querySelector(".srow");
+  row.innerHTML = "";
+  if (ev.open) {
+    Object.assign(box.style, { left: L.x0 + "px", top: L.y0 + "px", width: L.cols * L.cw + "px", height: L.rows * L.ch + "px",
+                               transform: ev.player ? "rotate(180deg)" : "" });
+    box.querySelector(".stitle").textContent = ev.title || "設定";
+    const mk = (id, label, sub, sel, ng = "far", cls = "", icon = "") => {
+      const e = document.createElement("span");
+      e.className = "tb" + (sel ? " sel" : "") + cls; e.dataset.id = `set-${id}`; e.dataset.act = `b:${id}`; e.dataset.p = ev.player;
+      e.dataset.hold = BATTLE_HOLD; e.dataset.ng = ng;   // far: 奥側にガード（2 列目へ伸ばした腕が通っただけでは押さない）
+      const ic = icon === "speaker" ? SPEAKER_ICON : icon === "mute" ? MUTE_ICON : "";
+      e.innerHTML = `${ic ? `<span class="sic">${ic}</span>` : `<b>${label}</b>`}${sub ? `<small>${sub}</small>` : ""}<svg class="meter" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <rect x="3" y="3" width="94" height="94" rx="12" pathLength="${METER_C}" stroke-dasharray="${METER_C}" stroke-dashoffset="${METER_C}"/></svg>`;
+      return e;
+    };
+    if (ev.back) row.appendChild(mk("Sx", "戻る", "", false, "far", " nav back"));
+    for (const it of ev.items || []) row.appendChild(mk(it.id, it.label, it.sub, it.sel, "far", "", it.icon));
+    // 手前の列の両端（融合デッキ・デッキのマス）にはボタンを置かない（本物のカードの山がある）
+    const pad = Math.max(0, L.cw * 1.04 - L.cols * L.cw * 0.03);
+    row.style.padding = `0 ${pad}px`;
+    row.appendChild(mk("Sq", "閉じる", "", false, "far", " nav close"));
+  }
+  clearTimeout(makeTouchButtons._h);
+  makeTouchButtons._h = setTimeout(postTouchLayout, 200);
+}
+function battleMsg(ev) {
+  const m = document.querySelector(`#gb${ev.player} .bmsg`); if (!m) return;
+  if (!ev.text) { m.classList.remove("show"); return; }
+  m.textContent = ev.text; m.classList.add("show");
+  clearTimeout(m._h); m._h = setTimeout(() => m.classList.remove("show"), 5000);
+}
+function renderPending(p) {
+  for (const i of [0, 1]) document.querySelector(`#gb${i} .pd`).innerHTML = p[i] ? `<span><small>入力</small>${+p[i]}</span>` : "";
+}
+
+// ---- サイコロ・コインが机の上を転がる ----
+function drawDie(k, x, y, s, rot, n) {
+  k.save(); k.translate(x, y); k.rotate(rot);
+  k.fillStyle = "#fafafa"; k.strokeStyle = "#1f2937"; k.lineWidth = s * 0.05;
+  k.beginPath(); k.roundRect(-s / 2, -s / 2, s, s, s * 0.18); k.fill(); k.stroke();
+  const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+              5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n];
+  k.fillStyle = n === 1 ? "#dc2626" : "#111827";
+  for (const [px, py] of P) { k.beginPath(); k.arc(px * s * 0.26, py * s * 0.26, s * (n === 1 ? 0.13 : 0.085), 0, Math.PI * 2); k.fill(); }
+  k.restore();
+}
+// ---- 3D のサイコロ（真上から見た立方体。回転行列で向きを持ち、見える面を陰影つきで描く）----
+// 面の向き（サイコロの中での法線）と目: 向かい合う面の和が 7
+const DIE_FACES = [
+  { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0], pips: 1 }, { n: [0, 0, -1], u: [1, 0, 0], v: [0, -1, 0], pips: 6 },
+  { n: [1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], pips: 2 }, { n: [-1, 0, 0], u: [0, -1, 0], v: [0, 0, 1], pips: 5 },
+  { n: [0, 1, 0], u: [-1, 0, 0], v: [0, 0, 1], pips: 3 }, { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1], pips: 4 },
+];
+const PIP_UV = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+                 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+const mmul = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const mvec = (M, v) => M.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+function rotAxis(a, th) {   // ロドリゲスの回転行列（a は単位ベクトル）
+  const [x, y, z] = a, c = Math.cos(th), s = Math.sin(th), C = 1 - c;
+  return [[c + x * x * C, x * y * C - z * s, x * z * C + y * s],
+          [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
+          [z * x * C - y * s, z * y * C + x * s, c + z * z * C]];
+}
+function dieRestPose(result) {   // 出た目が真上（見る人の方 = +z）を向き、向きはランダムな姿勢
+  const n = DIE_FACES.find(f => f.pips === result).n;
+  let R;
+  if (n[2] > 0.5) R = rotAxis([1, 0, 0], 0);
+  else if (n[2] < -0.5) R = rotAxis([1, 0, 0], Math.PI);
+  else { const ax = [n[1], -n[0], 0], l = Math.hypot(ax[0], ax[1]); R = rotAxis([ax[0] / l, ax[1] / l, 0], Math.PI / 2); }   // n を +z へ
+  return mmul(rotAxis([0, 0, 1], Math.random() * Math.PI * 2), R);
+}
+let dieRed = false, dieBlue = false;   // 悪魔のサイコロ: 赤、天使のサイコロ: 青（白い目）
+function drawDie3D(g, cx, cy, s, M, lift) {
+  const h = s / 2, F = s * 9, L = [-0.35, -0.45, 0.82];
+  const P = v => { const w = mvec(M, v), z = w[2] * h + lift + h, p = F / (F - z); return [cx + w[0] * h * p, cy + w[1] * h * p, w[2]]; };
+  const faces = DIE_FACES.map(f => ({ f, wn: mvec(M, f.n) })).filter(o => o.wn[2] > 0.02).sort((a, b) => a.wn[2] - b.wn[2]);
+  g.save(); g.lineJoin = "round";
+  for (const { f, wn } of faces) {
+    const corner = (su, sv) => P([0, 1, 2].map(i => f.n[i] + su * f.u[i] + sv * f.v[i]));
+    const pts = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+    const lit = 0.55 + 0.45 * Math.max(0, wn[0] * L[0] + wn[1] * L[1] + wn[2] * L[2]);
+    const c = Math.round(250 * lit), col = dieRed ? `rgb(${Math.round(225 * lit)},${Math.round(30 * lit)},${Math.round(40 * lit)})` : dieBlue ? `rgb(${Math.round(30 * lit)},${Math.round(64 * lit)},${Math.round(200 * lit)})` : `rgb(${c},${c},${Math.round(c * 0.98)})`;
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+    g.fillStyle = col; g.fill();
+    g.strokeStyle = col; g.lineWidth = s * 0.09; g.stroke();                 // 角を丸く見せる
+    g.strokeStyle = `rgba(0,0,0,${0.18 + 0.2 * (1 - wn[2])})`; g.lineWidth = Math.max(1, s * 0.012); g.stroke();
+    // 目（面の上の円を射影した形）。1 は赤くて大きい
+    const pr = (f.pips === 1 ? 0.3 : 0.17) * 0.5, ink = dieRed || dieBlue ? "#fff" : f.pips === 1 ? "#dc2626" : "#111827";
+    for (const [pu, pv] of PIP_UV[f.pips]) {
+      g.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const a = i / 16 * Math.PI * 2, su = pu * 0.52 + Math.cos(a) * pr * 2, sv = pv * 0.52 + Math.sin(a) * pr * 2;
+        const [x, y] = corner(su, sv); i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.fillStyle = ink; g.globalAlpha *= 1; g.fill();
+    }
+  }
+  g.restore();
+}
+function drawCoin(k, x, y, r, sx, face) {
+  // sx: 横方向のつぶれ（回っている途中）、face: 見えている面
+  k.save(); k.translate(x, y); k.scale(Math.max(0.06, Math.abs(sx)), 1);
+  const gr = k.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  gr.addColorStop(0, "#fff7cc"); gr.addColorStop(0.6, "#facc15"); gr.addColorStop(1, "#a16207");
+  k.fillStyle = gr; k.strokeStyle = "#713f12"; k.lineWidth = r * 0.08;
+  k.beginPath(); k.arc(0, 0, r, 0, Math.PI * 2); k.fill(); k.stroke();
+  k.lineWidth = r * 0.04; k.beginPath(); k.arc(0, 0, r * 0.8, 0, Math.PI * 2); k.stroke();
+  if (Math.abs(sx) > 0.35) {
+    k.fillStyle = "#713f12"; k.textAlign = "center"; k.textBaseline = "middle";
+    k.font = `900 ${r * 0.95}px "Hiragino Mincho ProN", serif`; k.fillText(face, 0, r * 0.05);
+  }
+  k.restore();
+}
+// ---- 3D のコイン（厚みのある円盤。表 = 星、裏 = 「裏」の字。見える面と縁を陰影つきで描く）----
+function hull(pts) {   // 凸包（モノトーンチェーン）
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function coinRestPose(result) {
+  const R = result === "表" ? rotAxis([1, 0, 0], 0) : rotAxis([1, 0, 0], Math.PI);
+  return mmul(rotAxis([0, 0, 1], Math.random() * Math.PI * 2), R);
+}
+// faces: 先攻を決めるコインなどで、面の色と字を変える { front: { pal, text }, back: { pal, text } }（無ければ 表 金・裏 茶）
+function drawCoin3D(g, cx, cy, r, M, lift, faces) {
+  const th = r * 0.16, F = r * 18, L = [-0.35, -0.45, 0.82];
+  const P = v => { const w = mvec(M, v), z = w[2] + lift + th / 2, p = F / (F - z); return [cx + w[0] * p, cy + w[1] * p]; };
+  const ring = zz => Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2; return P([Math.cos(a) * r, Math.sin(a) * r, zz]); });
+  const top = ring(th / 2), bot = ring(-th / 2);
+  const nz = mvec(M, [0, 0, 1]), front = nz[2] >= 0, wn = front ? nz : nz.map(v => -v);
+  g.save();
+  // 縁（側面）: 両面の輪郭を合わせた形を暗い金色で
+  const h = hull(top.concat(bot));
+  g.beginPath(); h.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+  const edge = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  edge.addColorStop(0, "#a16207"); edge.addColorStop(0.5, "#ca8a04"); edge.addColorStop(1, "#713f12");
+  g.fillStyle = edge; g.fill();
+  // 見えている面: 面の中の座標（半径 1 の円）を、射影した楕円へ移す（アフィン）
+  const zz = front ? th / 2 : -th / 2, c0 = P([0, 0, zz]), pu = P([r, 0, zz]), pv = P([0, front ? r : -r, zz]);
+  g.transform(pu[0] - c0[0], pu[1] - c0[1], pv[0] - c0[0], pv[1] - c0[1], c0[0], c0[1]);
+  const lit = 0.6 + 0.4 * Math.max(0, wn[0] * L[0] + wn[1] * L[1] + wn[2] * L[2]);
+  const gr = g.createRadialGradient(-0.35, -0.35, 0.05, 0, 0, 1);
+  const sh = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[16, 8, 0].map(b => Math.round(((n >> b) & 255) * k)).join(",")})`; };
+  // 表は金色、裏は茶色（同じ意匠で色だけ変える。どちらが出たか遠くからでも分かる）
+  const face = faces ? (front ? faces.front : faces.back) : null;
+  const C = face ? face.pal : front ? { hi: "#fff7cc", mid: "#facc15", lo: "#b45309", line: "#92400e", ch: "#78350f" }
+                  : { hi: "#e8c9a0", mid: "#8b5a2b", lo: "#3f2412", line: "#2f1a0c", ch: "#24130a" };
+  gr.addColorStop(0, sh(C.hi, lit)); gr.addColorStop(0.55, sh(C.mid, lit)); gr.addColorStop(1, sh(C.lo, lit));
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = sh(C.line, lit); g.lineWidth = 0.07; g.beginPath(); g.arc(0, 0, 0.82, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 0.03; g.beginPath(); g.arc(0, 0, 0.94, 0, Math.PI * 2); g.stroke();
+  // 両面とも同じ意匠: 縁の内側に小さな粒の輪、真ん中に「表」／「裏」の字（彫ったように、少しずらした明るい縁取り）
+  g.fillStyle = sh(C.line, lit);
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; g.beginPath(); g.arc(0.88 * Math.cos(a), 0.88 * Math.sin(a), 0.025, 0, 7); g.fill(); }
+  const ch = face ? face.text : front ? "表" : "裏";
+  const fsz = face ? Math.min(0.62, 1.45 / Math.max(1, [...ch].length)) : 0.9;
+  g.font = `900 ${fsz}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = sh(C.hi, lit); g.fillText(ch, 0.03, 0.09);
+  g.fillStyle = sh(C.ch, lit); g.fillText(ch, 0, 0.06);
+  // つやの帯（光の向きで動く）
+  const sx = wn[0] * 0.8, sy = wn[1] * 0.8, sg = g.createLinearGradient(-1 + sx, -1 + sy, 1 + sx, 1 + sy);
+  sg.addColorStop(0.35, "rgba(255,255,255,0)"); sg.addColorStop(0.48, `rgba(255,255,255,${0.35 * lit})`); sg.addColorStop(0.6, "rgba(255,255,255,0)");
+  g.fillStyle = sg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+let rollAnim = 0;
+function tableRoll(ev) {
+  const L = gridLayout(), gw = L.cols * L.cw, gh = L.rows * L.ch, gx = L.x0, gy = L.y0;
+  const fromTop = ev.player === 1, fromSide = ev.player === 2, dir = fromTop ? 1 : -1;
+  // 押した人の側の端から（2人で使う横のボタンなら、そのボタンの所から）、盤面の真ん中あたりへ（少し斜めに、2回跳ねて）転がる
+  let sx0 = gx + gw * (0.3 + Math.random() * 0.4), sy0 = fromTop ? gy - L.ch * 0.2 : gy + gh + L.ch * 0.2;
+  if (fromSide) { sx0 = gx + gw + L.cw * 0.3; sy0 = gy + gh * (0.4 + Math.random() * 0.2); }
+  let ex = gx + gw * (0.3 + Math.random() * 0.4), ey = gy + gh * (0.5 + (Math.random() - 0.5) * 0.25);
+  let wob = (Math.random() - 0.5) * gw * 0.15;
+  if (ev.from === "cell" && ev.cell != null) {   // 天使・悪魔のサイコロ: キャラクターの手元（カードの前）から盤面の真ん中へ
+    const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols, up = r < L.rows / 2 ? 1 : -1;
+    sx0 = gx + (c + 0.5) * L.cw; sy0 = gy + (r + 0.5) * L.ch + up * L.ch * 0.35;
+    ex = gx + gw * (0.4 + Math.random() * 0.2); ey = gy + gh * (0.5 + up * 0.05 + (Math.random() - 0.5) * 0.1);
+  }
+  if (ev.from === "center") {   // デュエル開始の先攻のコイン: 盤面の真ん中で真上に放り上げる
+    sx0 = gx + gw * 0.5; sy0 = gy + gh * 0.5; ex = gx + gw * (0.47 + Math.random() * 0.06); ey = gy + gh * (0.48 + Math.random() * 0.04); wob = 0;
+  }
+  const size = L.cw * 0.55 * (ev.scale || 1), T = 1.8, id = ++rollAnim;
+  const cv = document.getElementById("tableroll"), g = cv.getContext("2d");
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  const t0 = performance.now();
+  // 3D のサイコロ: 進む向きに転がる（残りの距離に合わせて回る）＋少し横にもねじれる。最後は出た目が上の姿勢に
+  const rest = ev.kind === "dice" ? dieRestPose(ev.result) : null;
+  const dl = Math.hypot(ex - sx0, ey - sy0) || 1, dx = (ex - sx0) / dl, dy = (ey - sy0) / dl;
+  const rollAx = [-dy, dx, 0], twAng = Math.random() * Math.PI * 2, twAx = [Math.cos(twAng), Math.sin(twAng), 0];
+  const turns = dl / (size * 0.5) + Math.PI * 2 * (1 + Math.random());
+  // コイン: 高く放り上げて縦にくるくる回り（着地までに止まる）、着地後は縁で揺れながら倒れて止まる
+  const cRest = ev.kind === "coin" ? coinRestPose(ev.result) : null;
+  const cFlips = Math.PI * 2 * (5 + Math.floor(Math.random() * 3)), wob0 = 0.55 + Math.random() * 0.25, wobSp = 9 + Math.random() * 4;
+  (function frame(now) {
+    if (id !== rollAnim) return;
+    const t = (now - t0) / 1000;
+    g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+    if (t > 4.6) return;
+    const k = Math.min(1, t / T), e = 1 - Math.pow(1 - k, 3);   // だんだん遅くなる
+    const x = sx0 + (ex - sx0) * e + Math.sin(e * Math.PI) * wob, y = sy0 + (ey - sy0) * e;
+    const hop = Math.abs(Math.sin(e * Math.PI * 3)) * (1 - e) * size * 0.9;   // 跳ねる高さ
+    const alpha = t < 4.1 ? 1 : Math.max(0, 1 - (t - 4.1) / 0.5);
+    g.globalAlpha = alpha;
+    // 影
+    if (ev.kind === "dice") {   // 立方体の真下の影（高く跳ぶほど離れて薄く・ぼける）
+      const sh = hop * 1.4, sa = 0.4 * (1 - Math.min(0.7, sh / size));
+      g.save(); g.filter = `blur(${2 + sh * 0.08}px)`; g.fillStyle = `rgba(0,0,0,${sa})`;
+      g.beginPath(); g.ellipse(x + size * 0.12 + sh * 0.35, y + size * 0.15 + sh * 0.45, size * 0.55, size * 0.5, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    if (ev.kind === "dice") {
+      const left = turns * (1 - e);   // 残りの回転（0 で止まる）
+      const M = mmul(mmul(rotAxis(rollAx, -left), rotAxis(twAx, -left * 0.22)), rest);
+      dieRed = ev.color === "red"; dieBlue = ev.color === "blue"; drawDie3D(g, x, y, size * 0.9, M, hop * 1.4); dieRed = dieBlue = false;
+    } else {
+      const r = size * 0.45, air = Math.min(1, k / 0.55);                       // 0〜0.55: 空中
+      const flipLeft = cFlips * (1 - air) * (1 - air * 0.35);                  // 着地で回転が止まる
+      const land = Math.max(0, (k - 0.5) / 0.5);                               // 0.5〜1: 縁で揺れて倒れる
+      const tilt = k < 0.5 ? 0 : wob0 * Math.pow(1 - land, 1.6) * Math.min(1, (k - 0.5) / 0.06);
+      const wa = t * wobSp * (1 + 2.5 * land), wAx = [Math.cos(wa), Math.sin(wa), 0];   // 傾く向きが回る（だんだん速く）
+      const M = mmul(mmul(rotAxis(wAx, tilt), rotAxis(rollAx, -flipLeft)), cRest);
+      const toss = k < 0.55 ? Math.sin(Math.PI * air) * size * 2.4 : 0;       // 放り上げる高さ
+      const lift = toss + r * Math.sin(tilt);
+      g.save(); g.filter = `blur(${2 + lift * 0.05}px)`;                        // 影
+      g.fillStyle = `rgba(0,0,0,${0.35 * (1 - Math.min(0.75, lift / (size * 2.4)))})`;
+      g.beginPath(); g.ellipse(x + r * 0.15 + lift * 0.3, y + r * 0.2 + lift * 0.4, r * 1.02, r * (0.4 + 0.6 * Math.abs(mvec(M, [0, 0, 1])[2])), 0, 0, Math.PI * 2);
+      g.fill(); g.restore();
+      drawCoin3D(g, x, y, r, M, lift, ev.faces);
+    }
+    if (k >= 1 && !ev.noText) {
+      // 結果（両方のプレイヤーから読める向きに2つ）
+      const txt = ev.kind === "dice" ? `${ev.result} が出た！` : `${ev.result}！`;
+      g.font = `900 ${L.ch * 0.32}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.lineWidth = L.ch * 0.06; g.strokeStyle = "#fff"; g.fillStyle = "#b91c1c";
+      for (const [fl, off] of [[false, 1], [true, -1]]) {
+        g.save(); g.translate(x, y + off * size * 1.05); if (fl) g.rotate(Math.PI);
+        g.strokeText(txt, 0, 0); g.fillText(txt, 0, 0); g.restore();
+      }
+    }
+    g.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  })(t0);
+}
+
+// マスの役割（engine.zone_of と同じ。ステージ側の並び）
+function zoneAt(r, c, rows, cols) {
+  const inner = c > 0 && c < cols - 1;
+  if (r === 1 || r === 2) {
+    if (inner) return "monster";
+    return (r === 1 && c === 0) || (r === 2 && c === cols - 1) ? "gy" : "field";
+  }
+  if (inner) return "st";
+  return (r === 0 && c === cols - 1) || (r === rows - 1 && c === 0) ? "extra" : "deck";
+}
+const ZONE = {
+  monster: { name: "モンスター", en: "MONSTER", bg: ["#fbd29a", "#e08a3c"], ink: "#4a1d00" },
+  st:      { name: "魔法・罠", en: "SPELL & TRAP", bg: ["#7fd9c4", "#1f9e88"], bg2: ["#f0a6d0", "#b83d8c"], ink: "#062e28" },
+  field:   { name: "フィールド", en: "FIELD", bg: ["#a7e8b8", "#3c9e6a"], ink: "#05341c" },
+  deck:    { name: "デッキ", en: "DECK", bg: ["#d9b48a", "#8a5a2c"], ink: "#2e1a08" },
+  gy:      { name: "墓地", en: "GRAVEYARD", bg: ["#c3c7cf", "#6b7280"], ink: "#111827" },
+  extra:   { name: "融合", en: "FUSION", bg: ["#d8c4fd", "#7c3aed"], ink: "#2e1065" },
+};
+const GOLD = "#c9a227";
+function drawZone(g, x, y, w, h, z, flip) {
+  const Z = ZONE[z];
+  // 地の色（真ん中が明るいグラデーション）。魔法・罠は斜めに緑（魔法）と赤紫（罠）の2色
+  const fill = (cols, clip) => {
+    const gr = g.createRadialGradient(x + w / 2, y + h / 2, w * 0.1, x + w / 2, y + h / 2, w * 0.75);
+    gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]);
+    g.save(); if (clip) { g.beginPath(); clip(); g.clip(); } g.fillStyle = gr; g.fillRect(x, y, w, h); g.restore();
+  };
+  fill(Z.bg);
+  if (Z.bg2) fill(Z.bg2, () => { g.moveTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath(); });
+  // 金の二重の縁取りと、四隅の菱形
+  const m = w * 0.07;
+  g.strokeStyle = GOLD; g.lineWidth = Math.max(2, w * 0.018); g.strokeRect(x + m, y + m, w - 2 * m, h - 2 * m);
+  g.lineWidth = Math.max(1, w * 0.007); g.strokeRect(x + m * 1.6, y + m * 1.6, w - 3.2 * m, h - 3.2 * m);
+  g.fillStyle = GOLD;
+  for (const [px, py] of [[x + m, y + m], [x + w - m, y + m], [x + m, y + h - m], [x + w - m, y + h - m]]) {
+    const d = w * 0.035; g.beginPath(); g.moveTo(px, py - d); g.lineTo(px + d, py); g.lineTo(px, py + d); g.lineTo(px - d, py); g.fill();
+  }
+  cellLabel(g, x + w / 2, y + h / 2, w, h, flip, (k) => {
+    if (z === "extra") extraSpots.push({ cx: x + w / 2, cy: y + h / 2 + (flip ? h : -h) * 0.08, S: Math.min(w, h) * 0.44, flip });   // 渦は回して描く
+    else { k.save(); k.translate(0, -h * 0.08); ICON[z](k, Math.min(w, h) * 0.44, Z.ink); k.restore(); }
+    k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = Z.ink;
+    const fs = Math.min(h * 0.13, w * 0.7 / Z.name.length);
+    k.font = `900 ${fs}px "Hiragino Mincho ProN", serif`; k.fillText(Z.name, 0, h * 0.24);
+    k.font = `700 ${h * 0.05}px "Times New Roman", serif`; k.fillText(Z.en, 0, h * 0.355);
+  });
+}
+// ---- 絵柄「モダン」: くすみ色の平らな地、白い細い角丸の枠、細い線の絵、ゴシックの文字 ----
+const ZONE_M = {   // プロジェクターで映すと色が薄く飛ぶので、くすみ色をやや濃いめに
+  monster: { bg: ["#efcfbc", "#d3a08a"], ink: "#5c3628" },
+  st:      { bg: ["#d0dfca", "#9fbc99"], bg2: ["#efc9d0", "#cd96a4"], ink: "#33403a" },
+  field:   { bg: ["#d6e2d6", "#a7bfab"], ink: "#2b4134" },
+  deck:    { bg: ["#e9dcc9", "#c8b194"], ink: "#4d3d2b" },
+  gy:      { bg: ["#d2d0d9", "#a3a1af"], ink: "#2f2e38" },
+  extra:   { bg: ["#e0d5f0", "#b6a6d8"], ink: "#3e3159" },
+};
+const ICON_M = {
+  monster(k, S) {   // きらめく星（4つの尖り）と小さな星 2つ
+    const star = (x, y, r) => { k.beginPath();
+      for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r;
+        k[i ? "lineTo" : "moveTo"](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      k.closePath(); k.stroke(); };
+    star(0, 0, S * 0.42); star(S * 0.42, -S * 0.3, S * 0.13); star(-S * 0.4, S * 0.3, S * 0.1);
+  },
+  st(k, S) {   // 魔法 = 三日月、罠 = 錠前（斜めの区切りの両側）
+    k.beginPath(); k.arc(-S * 0.26, -S * 0.12, S * 0.2, Math.PI * 0.3, Math.PI * 1.7);
+    k.arc(-S * 0.18, -S * 0.12, S * 0.15, Math.PI * 1.62, Math.PI * 0.38, true); k.closePath(); k.stroke();
+    const x = S * 0.27, y = S * 0.14, w = S * 0.3, h = S * 0.22;
+    k.beginPath(); k.roundRect(x - w / 2, y - h / 2, w, h, S * 0.04); k.stroke();
+    k.beginPath(); k.arc(x, y - h / 2, w * 0.3, Math.PI, 0); k.stroke();
+    k.beginPath(); k.moveTo(x, y - h * 0.1); k.lineTo(x, y + h * 0.18); k.stroke();
+  },
+  field(k, S) {   // 円の中の山並みと太陽
+    k.beginPath(); k.arc(0, 0, S * 0.42, 0, Math.PI * 2); k.stroke();
+    k.save(); k.beginPath(); k.arc(0, 0, S * 0.42, 0, Math.PI * 2); k.clip();
+    k.beginPath(); k.moveTo(-S * 0.5, S * 0.22); k.lineTo(-S * 0.15, -S * 0.1); k.lineTo(S * 0.05, S * 0.08);
+    k.lineTo(S * 0.22, -S * 0.04); k.lineTo(S * 0.5, S * 0.22); k.stroke(); k.restore();
+    k.beginPath(); k.arc(S * 0.16, -S * 0.2, S * 0.08, 0, Math.PI * 2); k.stroke();
+  },
+  deck(k, S) {   // 少しずつずらして重ねたカード
+    for (let i = 2; i >= 0; i--) { k.beginPath(); k.roundRect(-S * 0.2 + i * S * 0.07, -S * 0.32 - i * S * 0.05, S * 0.36, S * 0.52, S * 0.05); k.stroke(); }
+  },
+  gy(k, S) {   // アーチ形の石と、足もとの線
+    k.beginPath(); k.moveTo(-S * 0.22, S * 0.3); k.lineTo(-S * 0.22, -S * 0.08); k.arc(0, -S * 0.08, S * 0.22, Math.PI, 0);
+    k.lineTo(S * 0.22, S * 0.3); k.stroke();
+    k.beginPath(); k.moveTo(-S * 0.4, S * 0.3); k.lineTo(S * 0.4, S * 0.3); k.stroke();
+    k.beginPath(); k.moveTo(0, -S * 0.14); k.lineTo(0, S * 0.08); k.moveTo(-S * 0.08, -S * 0.05); k.lineTo(S * 0.08, -S * 0.05); k.stroke();
+  },
+  extra(k, S) {   // 重なる 2 つの円（融合）
+    k.beginPath(); k.arc(-S * 0.14, 0, S * 0.26, 0, Math.PI * 2); k.stroke();
+    k.beginPath(); k.arc(S * 0.14, 0, S * 0.26, 0, Math.PI * 2); k.stroke();
+  },
+};
+function drawZoneModern(g, x, y, w, h, z, flip) {
+  const Z = ZONE[z], M = ZONE_M[z];
+  const fill = (cols, clip) => {
+    const gr = g.createLinearGradient(x, y, x + w, y + h);
+    gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]);
+    g.save(); if (clip) { g.beginPath(); clip(); g.clip(); } g.fillStyle = gr; g.fillRect(x, y, w, h); g.restore();
+  };
+  fill(M.bg);
+  if (M.bg2) fill(M.bg2, () => { g.moveTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath(); });
+  // 白い細い角丸の枠（内側）
+  const m = w * 0.085;
+  g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = Math.max(1.5, w * 0.012);
+  g.beginPath(); g.roundRect(x + m, y + m, w - 2 * m, h - 2 * m, w * 0.07); g.stroke();
+  cellLabel(g, x + w / 2, y + h / 2, w, h, flip, (k) => {
+    const S = Math.min(w, h) * 0.42;
+    k.save(); k.translate(0, -h * 0.1);
+    k.strokeStyle = M.ink; k.globalAlpha = 0.85; k.lineWidth = Math.max(1.5, S * 0.045); k.lineCap = "round"; k.lineJoin = "round";
+    ICON_M[z](k, S); k.restore();
+    k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = M.ink;
+    const fs = Math.min(h * 0.085, w * 0.62 / Z.name.length);
+    k.font = `600 ${fs}px "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif`; k.fillText(Z.name, 0, h * 0.2);
+    k.globalAlpha = 0.45; k.fillRect(-w * 0.08, h * 0.265, w * 0.16, Math.max(1, h * 0.004));
+    k.globalAlpha = 0.65; k.font = `500 ${h * 0.034}px "Avenir Next", "Helvetica Neue", sans-serif`;
+    if ("letterSpacing" in k) k.letterSpacing = `${h * 0.008}px`;
+    k.fillText(Z.en, 0, h * 0.315);
+    if ("letterSpacing" in k) k.letterSpacing = "0px";
+    k.globalAlpha = 1;
+  });
+}
+// ---- 絵柄「デュエルフィールド」: まだらの羊皮紙の地、ふちは濃い紺。マスはカードの置き場（色の光る縁と暗い渦）。線なし ----
+// 描くたびに同じ絵になるよう、乱数は種を固定（カメラが空のマス目として覚えた絵と変わらないように）
+function seeded(seed) { let x = seed >>> 0 || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const bgImgs = {};
+function drawImageMat(g, W, H, file) {
+  // 画面いっぱいに覆う（縦横比はそのまま、はみ出しは切る）。読み込み中は暗い地、読めたら描き直す
+  let im = bgImgs[file];
+  if (!im) { im = bgImgs[file] = new Image(); im.onload = () => drawGrid(); im.src = "/bg/" + encodeURIComponent(file); }
+  g.fillStyle = "#0b1020"; g.fillRect(0, 0, W, H);
+  if (im.complete && im.naturalWidth) {
+    const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+    g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(0, 0, W, H);   // 置き場の光る縁が見えるよう少し暗く
+  }
+}
+function drawDuelMat(g, W, H, gx, gy, gw, gh) {
+  const rnd = seeded(20261215);
+  g.fillStyle = "#b89566"; g.fillRect(0, 0, W, H);
+  // まだら模様（明るい斑・暗い斑）
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * W, y = rnd() * H, r = (0.04 + rnd() * 0.12) * Math.max(W, H), dark = rnd() < 0.45;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, dark ? "rgba(92,62,32,0.22)" : "rgba(236,214,170,0.30)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  // ふち: 濃い紺がにじむ
+  const pad = Math.min(gx, gy) * 0.6;
+  const ex = gx - pad, ey = gy - pad, ew = gw + 2 * pad, eh = gh + 2 * pad;
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.roundRect(ex, ey, ew, eh, pad * 0.6); g.fillStyle = "#1e1c33"; g.fill("evenodd"); g.restore();
+  const edge = Math.max(gw, gh) * 0.05;
+  for (const side of ["l", "r", "t", "b"]) {
+    const gr = side === "l" ? g.createLinearGradient(ex, 0, ex + edge, 0) : side === "r" ? g.createLinearGradient(ex + ew, 0, ex + ew - edge, 0)
+             : side === "t" ? g.createLinearGradient(0, ey, 0, ey + edge) : g.createLinearGradient(0, ey + eh, 0, ey + eh - edge);
+    gr.addColorStop(0, "rgba(30,28,51,0.85)"); gr.addColorStop(1, "rgba(30,28,51,0)");
+    g.fillStyle = gr; g.fillRect(ex, ey, ew, eh);
+  }
+}
+// ---- 絵柄「スポット」: 盤面は暗く、カードを置く所だけがカードの形に明るい（モンスターは縦置き・横置きの両方が入る十字）。
+// 置き場の種類は、光の色（モンスター 橙・魔法罠 青緑と桃・フィールド 緑・デッキ 茶・墓地 灰・融合 紫）・暗いマスの色・
+// 明るい所の名前で分かる。線は描かない（校正の間だけ calibLines で出す）
+const ZONE_S = {
+  monster: { glow: "#f59e0b", dark: "#2a1a0a", light: "#fff4e2", ink: "#7c3f06", en: "MONSTER" },
+  st:      { glow: "#2dd4bf", glow2: "#f472b6", dark: "#0f1d24", light: "#e8fbf6", light2: "#fdebf4", ink: "#1e3a46", en: "SPELL & TRAP" },
+  field:   { glow: "#84cc16", dark: "#15210e", light: "#f1fbe4", ink: "#365314", en: "FIELD" },
+  deck:    { glow: "#fb923c", dark: "#24150b", light: "#fff0e2", ink: "#7c2d12", en: "DECK" },
+  gy:      { glow: "#a5b4cb", dark: "#131823", light: "#eef1f7", ink: "#334155", en: "GRAVEYARD" },
+  extra:   { glow: "#c084fc", dark: "#1c1029", light: "#f6ecfe", ink: "#581c87", en: "FUSION" },
+};
+// スポットで白くする範囲（engine._spot_mask と同じ形）: 置き場のカードの形を少し広げた四角、モンスターは縦と横の十字
+function spotBlankPath(x, y, w, h, z, shape) {
+  const cx = x + w / 2, cy = y + h / 2, P = new Path2D(), sh = shape || "x";
+  const box = (bw, bh) => P.rect(cx - bw, cy - bh, bw * 2, bh * 2);
+  if (z !== "monster" || sh === "x" || sh === "v") box(w * 0.40, h * 0.485);
+  if (z === "monster" && (sh === "x" || sh === "h")) box(w * 0.485, h * 0.40);
+  return P;
+}
+function drawSpotMat(g, W, H) {
+  const gr = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
+  gr.addColorStop(0, "#141a28"); gr.addColorStop(1, "#05070c");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function drawZoneSpot(g, x, y, w, h, z, flip, shape) {
+  const S = ZONE_S[z], Z = ZONE[z];
+  // 暗いマス（種類の色を少しだけ混ぜる）と、種類の色の細い縁
+  const m = w * 0.035;
+  g.fillStyle = S.dark; g.beginPath(); g.roundRect(x + m, y + m, w - 2 * m, h - 2 * m, w * 0.06); g.fill();
+  g.strokeStyle = S.glow + "55"; g.lineWidth = Math.max(1.5, w * 0.01); g.stroke();
+  // 明るい置き場: カードの形（59:86）。モンスターは縦と横を重ねた十字
+  let sw = w * 0.6, sh = sw * 86 / 59;
+  if (sh > h * 0.86) { sh = h * 0.86; sw = sh * 59 / 86; }
+  const cx = x + w / 2, cy = y + h / 2, a = sw / 2, b = sh / 2;
+  const P = new Path2D();
+  if (z === "monster" && shape === "h") {   // カードを置いて守備表示と決まった: 横の置き場だけ
+    const c = Math.min(sh, w * 0.9) / 2, d = Math.min(sw, h * 0.9) / 2;
+    P.roundRect(cx - c, cy - d, c * 2, d * 2, sw * 0.05);
+  } else if (z === "monster" && shape !== "v") {
+    const c = Math.min(sh, w * 0.9) / 2, d = Math.min(sw, h * 0.9) / 2;
+    [[-a, -b], [a, -b], [a, -d], [c, -d], [c, d], [a, d], [a, b], [-a, b], [-a, d], [-c, d], [-c, -d], [-a, -d]]
+      .forEach(([px, py], i) => i ? P.lineTo(cx + px, cy + py) : P.moveTo(cx + px, cy + py));
+    P.closePath();
+  } else P.roundRect(cx - a, cy - b, sw, sh, sw * 0.05);
+  g.save(); g.shadowColor = S.glow; g.shadowBlur = w * 0.1; g.fillStyle = S.light; g.fill(P); g.restore();
+  if (z === "st") {   // 魔法（青緑）と罠（桃）の斜め 2 色
+    g.save(); g.clip(P); g.fillStyle = S.light2;
+    g.beginPath(); g.moveTo(cx + a, cy - b); g.lineTo(cx + a, cy + b); g.lineTo(cx - a, cy + b); g.closePath(); g.fill(); g.restore();
+  }
+  g.save(); g.lineJoin = "round"; g.lineWidth = Math.max(2, w * 0.014);
+  if (z === "st") {   // 縁も 2 色
+    g.save(); g.clip(new Path2D(`M${cx - a - 9} ${cy - b - 9} L${cx + a + 9} ${cy - b - 9} L${cx - a - 9} ${cy + b + 9} Z`)); g.strokeStyle = S.glow; g.stroke(P); g.restore();
+    g.save(); g.clip(new Path2D(`M${cx + a + 9} ${cy - b - 9} L${cx + a + 9} ${cy + b + 9} L${cx - a - 9} ${cy + b + 9} Z`)); g.strokeStyle = S.glow2; g.stroke(P); g.restore();
+  } else { g.strokeStyle = S.glow; g.stroke(P); }
+  g.restore();
+  // 名前（明るい所に、持ち主から読める向き）
+  cellLabel(g, cx, cy, w, h, flip, (k) => {
+    k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = S.ink;
+    const fs = Math.min(h * 0.1, sw * 0.88 / Z.name.length);
+    k.font = `800 ${fs}px "Hiragino Sans", sans-serif`; k.fillText(Z.name, 0, -fs * 0.4);
+    k.font = `700 ${Math.min(h * 0.04, sw * 0.9 / (S.en.length * 0.62))}px "Helvetica Neue", sans-serif`; k.globalAlpha = 0.75;
+    k.fillText(S.en, 0, fs * 0.6); k.globalAlpha = 1;
+  });
+}
+const ZONE_D = {
+  monster: { edge: "#e0a25a", deep: "#1f1420", tint: "#53333f", en: "MONSTER CARD" },
+  st:      { edge: "#7fd3dc", deep: "#101a2a", tint: "#27475e", en: "MAGIC & TRAP CARD" },
+  field:   { edge: "#a6dc6a", deep: "#121e14", tint: "#30502f", en: "FIELD" },
+  deck:    { edge: "#f0a048", deep: "#1e1410", tint: "#55382a", en: "DECK" },
+  gy:      { edge: "#9fb2e0", deep: "#121628", tint: "#344068", en: "GRAVEYARD" },
+  extra:   { edge: "#c08ae6", deep: "#180f24", tint: "#46306a", en: "FUSION" },
+};
+function drawZoneDuel(g, x, y, w, h, z, flip) {
+  const Z = ZONE[z], D = ZONE_D[z];
+  // 本物のカードと同じ形: 縦横比 59:86、角は小さく丸める。マスの真ん中に置く
+  let sw = w * 0.8, sh = sw * 86 / 59;
+  if (sh > h * 0.9) { sh = h * 0.9; sw = sh * 59 / 86; }
+  const sx = x + (w - sw) / 2, sy = y + (h - sh) / 2, rr = sw * 0.04;
+  const cx = sx + sw / 2, cy = sy + sh / 2;
+  // 光る縁（置き場の色）
+  g.save(); g.shadowColor = D.edge; g.shadowBlur = w * 0.07;
+  g.strokeStyle = D.edge; g.lineWidth = Math.max(2, sw * 0.03);
+  g.beginPath(); g.roundRect(sx, sy, sw, sh, rr); g.stroke(); g.restore();
+  // カードの外枠（裏面の縁のような、少し明るい帯）
+  g.save(); g.beginPath(); g.roundRect(sx, sy, sw, sh, rr); g.clip();
+  const fr = g.createLinearGradient(sx, sy, sx + sw, sy + sh);
+  fr.addColorStop(0, D.tint); fr.addColorStop(0.5, D.deep); fr.addColorStop(1, D.tint);
+  g.fillStyle = fr; g.fillRect(sx, sy, sw, sh);
+  // 内側の面: 暗い地に、楕円に巻く渦
+  const b = sw * 0.075, ix = sx + b, iy = sy + b, iw = sw - 2 * b, ih = sh - 2 * b;
+  g.beginPath(); g.rect(ix, iy, iw, ih); g.clip();
+  const bg = g.createRadialGradient(cx, cy, 0, cx, cy, ih * 0.6);
+  bg.addColorStop(0, "#06040a"); bg.addColorStop(0.35, D.tint); bg.addColorStop(1, D.deep);
+  g.fillStyle = bg; g.fillRect(ix, iy, iw, ih);
+  g.lineCap = "round";
+  for (let arm = 0; arm < 5; arm++) {
+    g.beginPath();
+    for (let i = 0; i <= 70; i++) {
+      const t = i / 70, a = arm * Math.PI * 2 / 5 + t * Math.PI * 2.4, r = iw * (0.04 + 0.62 * t);
+      g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * r, cy + Math.sin(a) * r * (ih / iw));
+    }
+    g.strokeStyle = "rgba(255,232,196,0.14)"; g.lineWidth = iw * 0.06; g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = iw * 0.015; g.stroke();
+  }
+  const hole = g.createRadialGradient(cx, cy, 0, cx, cy, iw * 0.2);
+  hole.addColorStop(0, "rgba(6,4,10,0.95)"); hole.addColorStop(1, "rgba(6,4,10,0)");
+  g.fillStyle = hole; g.fillRect(ix, iy, iw, ih);
+  g.restore();
+  // 内側の面のふちの細い線
+  g.strokeStyle = "rgba(255,240,210,0.45)"; g.lineWidth = Math.max(1, sw * 0.008);
+  g.strokeRect(sx + b, sy + b, sw - 2 * b, sh - 2 * b);
+  cellLabel(g, x + w / 2, y + h / 2, w, h, flip, (k) => {
+    k.textAlign = "center"; k.textBaseline = "middle";
+    k.shadowColor = "rgba(0,0,0,0.85)"; k.shadowBlur = h * 0.03;
+    k.fillStyle = "#fff8e8";
+    if (z !== "monster" && z !== "st") {
+      const fs = Math.min(h * 0.12, sw * 0.8 / Z.name.length);
+      k.font = `700 ${fs}px "Hiragino Mincho ProN", serif`; k.fillText(Z.name, 0, -h * 0.03);
+      k.font = `600 ${h * 0.045}px "Times New Roman", serif`; k.fillText(D.en, 0, h * 0.08);
+    } else {
+      k.font = `700 ${Math.min(h * 0.05, sw * 0.95 / (D.en.length * 0.62))}px "Times New Roman", serif`;
+      k.fillText(D.en, 0, 0);
+    }
+  });
+}
+// 星（レベルの星のような、赤い丸に金の星）
+function starBadge(k, x, y, r) {
+  k.fillStyle = "#b91c1c"; k.strokeStyle = "#7f1d1d"; k.lineWidth = r * 0.15;
+  k.beginPath(); k.arc(x, y, r, 0, Math.PI * 2); k.fill(); k.stroke();
+  k.fillStyle = "#fde047"; k.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.38 : r * 0.82;
+    k[i ? "lineTo" : "moveTo"](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  k.closePath(); k.fill();
+}
+function magicCircle(k, x, y, R, ink) {
+  k.strokeStyle = ink; k.lineWidth = R * 0.1;
+  k.beginPath(); k.arc(x, y, R, 0, Math.PI * 2); k.stroke();
+  k.lineWidth = R * 0.06; k.beginPath(); k.arc(x, y, R * 0.8, 0, Math.PI * 2); k.stroke();
+  k.lineWidth = R * 0.09;
+  for (const off of [0, Math.PI / 3]) {
+    k.beginPath();
+    for (let i = 0; i < 3; i++) { const a = off + i * Math.PI * 2 / 3 - Math.PI / 2; k[i ? "lineTo" : "moveTo"](x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8); }
+    k.closePath(); k.stroke();
+  }
+}
+function trapMark(k, x, y, R, ink) {   // 口を開けたとらばさみ（ギザギザの歯の半円2つ）
+  k.strokeStyle = ink; k.fillStyle = ink; k.lineWidth = R * 0.1; k.lineJoin = "round";
+  for (const s of [-1, 1]) {
+    k.beginPath(); k.arc(x, y, R, s < 0 ? Math.PI : 0, s < 0 ? Math.PI * 2 : Math.PI); k.stroke();
+    k.beginPath();
+    for (let i = 0; i <= 8; i++) { const t = i / 8, a = (s < 0 ? Math.PI : 0) + t * Math.PI, rr = i % 2 ? R * 0.55 : R * 0.95;
+      k[i ? "lineTo" : "moveTo"](x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.9 + s * R * 0.08); }
+    k.stroke();
+  }
+  k.beginPath(); k.arc(x, y, R * 0.14, 0, Math.PI * 2); k.fill();
+}
+const ICON = {
+  monster(k, S, ink) {   // レベルの星 3つ（山なり）と、その下の交差した剣
+    for (const [i, dy] of [[-1, 0.05], [0, -0.05], [1, 0.05]]) starBadge(k, i * S * 0.3, -S * 0.25 + dy * S, S * 0.14);
+    k.strokeStyle = ink; k.lineCap = "round";
+    for (const a of [-1, 1]) {
+      k.save(); k.translate(0, S * 0.2); k.rotate(a * Math.PI / 4);
+      k.lineWidth = S * 0.06; k.beginPath(); k.moveTo(0, -S * 0.3); k.lineTo(0, S * 0.1); k.stroke();
+      k.lineWidth = S * 0.05; k.beginPath(); k.moveTo(-S * 0.09, S * 0.1); k.lineTo(S * 0.09, S * 0.1); k.stroke();
+      k.beginPath(); k.moveTo(0, S * 0.1); k.lineTo(0, S * 0.2); k.stroke();
+      k.restore();
+    }
+  },
+  st(k, S, ink) {   // 魔法陣（魔法）ととらばさみ（罠）
+    magicCircle(k, -S * 0.24, -S * 0.1, S * 0.22, "#064e3b");
+    trapMark(k, S * 0.26, S * 0.12, S * 0.2, "#4a0d33");
+  },
+  field(k, S, ink) {   // 円の中の山と太陽
+    k.strokeStyle = ink; k.lineWidth = S * 0.05; k.beginPath(); k.arc(0, 0, S * 0.45, 0, Math.PI * 2); k.stroke();
+    k.save(); k.beginPath(); k.arc(0, 0, S * 0.42, 0, Math.PI * 2); k.clip();
+    k.fillStyle = "#fde047"; k.beginPath(); k.arc(S * 0.15, -S * 0.15, S * 0.12, 0, Math.PI * 2); k.fill();
+    k.fillStyle = ink; k.beginPath(); k.moveTo(-S * 0.5, S * 0.4); k.lineTo(-S * 0.15, -S * 0.1); k.lineTo(S * 0.05, S * 0.12);
+    k.lineTo(S * 0.22, 0); k.lineTo(S * 0.5, S * 0.4); k.closePath(); k.fill(); k.restore();
+  },
+  deck(k, S, ink) {   // 裏向きのカードの束（茶色に黒い渦の楕円）
+    for (let i = 2; i >= 0; i--) {
+      const dx = (i - 1) * S * 0.07, dy = (1 - i) * S * 0.06, x = -S * 0.22 + dx, y = -S * 0.34 + dy, w = S * 0.44, h = S * 0.66;
+      k.fillStyle = "#7c4a1e"; k.strokeStyle = "#2e1a08"; k.lineWidth = S * 0.03;
+      k.fillRect(x, y, w, h); k.strokeRect(x, y, w, h);
+      if (i === 0) {
+        k.fillStyle = "#1c1008"; k.beginPath(); k.ellipse(x + w / 2, y + h / 2, w * 0.33, h * 0.36, 0, 0, Math.PI * 2); k.fill();
+        k.strokeStyle = "#c08a4a"; k.lineWidth = S * 0.02;
+        k.beginPath(); k.ellipse(x + w / 2, y + h / 2, w * 0.2, h * 0.24, 0.6, 0, Math.PI * 1.6); k.stroke();
+      }
+    }
+  },
+  gy(k, S, ink) {   // お墓
+    const bw = S * 0.5, bh = S * 0.62, top = -S * 0.4;
+    k.strokeStyle = "#1f2937"; k.fillStyle = "#e5e7eb"; k.lineWidth = S * 0.05;
+    k.beginPath(); k.moveTo(-bw / 2, top + bh); k.lineTo(-bw / 2, top + bw / 2);
+    k.arc(0, top + bw / 2, bw / 2, Math.PI, 0); k.lineTo(bw / 2, top + bh); k.closePath(); k.fill(); k.stroke();
+    k.beginPath(); k.moveTo(0, top + bh * 0.22); k.lineTo(0, top + bh * 0.72);
+    k.moveTo(-bw * 0.24, top + bh * 0.4); k.lineTo(bw * 0.24, top + bh * 0.4); k.stroke();
+    k.fillStyle = "#1f2937"; k.fillRect(-bw * 0.75, top + bh, bw * 1.5, S * 0.07);
+  },
+  extra(k, S, ink) {   // 融合の渦（2色の腕が中心へ巻き込む）
+    for (const [col, off] of [["#5b21b6", 0], ["#f5d0fe", Math.PI]]) {
+      k.strokeStyle = col; k.lineWidth = S * 0.07; k.lineCap = "round"; k.beginPath();
+      for (let i = 0; i <= 40; i++) { const t = i / 40, a = off + t * Math.PI * 2.2, rr = S * 0.45 * (1 - t * 0.9);
+        k[i ? "lineTo" : "moveTo"](Math.cos(a) * rr, Math.sin(a) * rr); }
+      k.stroke();
+    }
+    k.fillStyle = "#fef3c7"; k.beginPath(); k.arc(0, 0, S * 0.07, 0, Math.PI * 2); k.fill();
+  },
+};
+// 融合デッキのマスの渦: いつもぐるぐる回している（このマスは検知も認識もしないので、動いていてよい）。
+// 渦はマスの真ん中の絵の範囲だけ（隣のマスのカードの形を調べる余白にかからない）
+let extraSpots = [], tokenSpots = [];
+(function swirlFrame(now) {
+  requestAnimationFrame(swirlFrame);
+  const cv = document.getElementById("xswirl");
+  if (!cv || !document.body.classList.contains("grid")) return;
+  if (cv.width !== innerWidth * devicePixelRatio) { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  const g = cv.getContext("2d"); g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  g.clearRect(0, 0, innerWidth, innerHeight);
+  const t = now / 1000;
+  for (const sp of extraSpots) {
+    const { cx, cy, S } = sp;
+    g.save(); g.translate(cx, cy);
+    // 中心の光（ゆっくり脈打つ）
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.2), rg = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.5);
+    rg.addColorStop(0, `rgba(245,208,254,${0.55 + 0.35 * pulse})`); rg.addColorStop(1, "rgba(167,139,250,0)");
+    g.fillStyle = rg; g.beginPath(); g.arc(0, 0, S * 0.5, 0, 7); g.fill();
+    g.rotate(-t * 2.1);   // 渦は中心へ巻き込む向きに回る
+    ICON.extra(g, S * (0.96 + 0.04 * pulse), "#2e1065");
+    g.restore();
+  }
+  for (const sp of tokenSpots) {   // トークンの羊・クリボー（動く。枠なし）
+    g.save(); g.translate(sp.cx, sp.cy); if (sp.flip) g.rotate(Math.PI);
+    // 足元の輪: 攻撃表示は赤・守備表示は青（表示形式が分かるように）
+    g.fillStyle = sp.def ? "rgba(37,99,235,.35)" : "rgba(220,38,38,.35)"; g.strokeStyle = sp.def ? "#2563eb" : "#dc2626"; g.lineWidth = sp.A * 0.05;
+    g.beginPath(); g.ellipse(0, sp.A * 0.85, sp.A * 0.7, sp.A * 0.16, 0, 0, 7); g.fill(); g.stroke();
+    if (sp.kind === "kuriboh") drawKuriboh(g, 0, 0, sp.A * 1.5, t, sp.idx, sp.def); else drawSheep(g, 0, 0, sp.A * 1.45, sp.idx, t, sp.def);
+    g.restore();
+  }
+})(0);
+// マスの中に絵・文字を描く。flip: 向かい側のプレイヤーのマス（そちらから読めるよう 180° 回す）
+function cellLabel(g, cx, cy, w, h, flip, draw) {
+  g.save(); g.translate(cx, cy); if (flip) g.rotate(Math.PI); draw(g, w, h); g.restore();
+}
+function showGrid(show, size, square, dark, extra, lp, theme) {
+  if (idleOn) setTimeout(drawTitleDim, 50);   // マス目の大きさが変わったら、初期画面のデッキの穴も描き直す
+  if (theme) boardTheme = theme;
+  document.body.classList.toggle("theme-modern", boardTheme === "modern");
+  document.body.classList.toggle("theme-duel", boardTheme === "duel" || boardTheme.startsWith("img:"));
+  document.body.classList.toggle("theme-spot", boardTheme === "spot");
+  if (size) gridSize = size;
+  if (square !== undefined) gridSquare = !!square;
+  if (dark !== undefined) gridDark = !!dark;
+  if (extra !== undefined) gridExtra = !!extra;
+  if (lp !== undefined) gridLp = !!lp;
+  document.body.classList.toggle("glp", gridLp);
+  for (const id of ["gb0", "gb1"]) document.getElementById(id).style.height = (innerHeight * GBAND) + "px";
+  makeTouchButtons();
+  document.body.classList.toggle("grid", !!show);
+  if (show) drawGrid();
+}
+addEventListener("resize", () => { if (document.body.classList.contains("grid")) { drawGrid(); makeTouchButtons(); } });
+
+function stageMsg(text, error = false) {
+  fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                         body: JSON.stringify({ action: "stage_msg", text, error }) }).catch(() => {});
+}
+let stageOpened = false, bootId = null;
+// ---- カードを出した時のエフェクト（マスの位置に魔法陣・光の柱・衝撃波・火花・カード名）----
+// [明るい色, 濃い色, 濃い色の rgb]。白いマス目の上でも見えるよう濃い色を主に使う（加算合成だと白地で消える）
+const FX_COLORS = { field: ["#fde68a", "#0f766e", "15,118,110"], spell: ["#6ee7b7", "#059669", "5,150,105"], trap: ["#f9a8d4", "#be185d", "190,24,93"],
+  card: ["#fde047", "#ea580c", "234,88,12"], defense: ["#93c5fd", "#1d4ed8", "29,78,216"], back: ["#c7d2fe", "#4f46e5", "79,70,229"],
+  fusion: ["#e9d5ff", "#7e22ce", "126,34,206"], ritual: ["#a5f3fc", "#1e40af", "30,64,175"], unknown: ["#bae6fd", "#0284c7", "2,132,199"] };
+const fxList = [];
+// 表示形式の変更（攻撃表示 ⇄ 守備表示）: 召喚より軽く、剣・盾の演出（drawPos）と「攻撃表示へ」「守備表示へ」だけ
+function posChange(ev) {
+  const L = gridLayout();
+  if (ev.cell === null || ev.cell === undefined || ev.cell >= L.cols * L.rows) return;
+  const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+  fxList.push({ posOnly: true, t0: performance.now(), cx: L.x0 + (c + 0.5) * L.cw, cy: L.y0 + (r + 0.5) * L.ch,
+                size: L.cw, ch: L.ch, flip: r < L.rows / 2, pos: ev.pos });
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+function drawPosChange(g, f, t) {
+  drawPos(g, f, t);
+  return;   // 「攻撃表示へ」「守備表示へ」の文字は出さない（剣・盾で分かる）
+  const k = Math.min(1, t / 0.2) * Math.max(0, 1 - Math.max(0, t - 1.6) / 0.4), fs = Math.max(22, f.size * 0.3);
+  const atk = f.pos === "attack", txt = atk ? "攻撃表示へ" : "守備表示へ";
+  g.save(); g.translate(f.cx, f.cy); if (f.flip) g.rotate(Math.PI);
+  g.globalAlpha = k; g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  const y = -f.ch * 0.5 - fs * 0.8;
+  g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,0,.9)"; g.strokeText(txt, 0, y);
+  g.fillStyle = atk ? "#fb923c" : "#93c5fd"; g.fillText(txt, 0, y);
+  g.restore();
+}
+// モンスターの召喚は 3 段で届く（前の段を待たずに重ねて描く）:
+//   phase "pre"   = 融合・儀式の先の演出だけ（枠の色で種類が決まった時）
+//   phase "burst" = 種類が決まった時（融合・儀式は pre の後。召喚の音と同時）: マスの周りの光。カードのマスの中は描かない
+//   phase "pos"   = 向きが決まった: 剣（攻撃表示）・盾（守備表示）だけ
+//   phase "name"  = 名前が決まった: 名前と「攻撃表示」など（融合・儀式はその演出の後に名前、セットは基板の演出）
+//   phase なし    = 今までどおり全部まとめて（テスト・マス目でない時）
+const BURST_COL = { attack: ["239,68,68", "254,215,215"], defense: ["59,130,246", "219,234,254"] };   // 光の色・白っぽい色
+function summon(ev) {
+  if (ev.phase === "recolor") {   // 向きを直した: ①の光の色だけ変える
+    for (const f of fxList) if (f.burst && f.cell === ev.cell) f.bcol = BURST_COL[ev.pos] || f.bcol;
+    return;
+  }
+  if (ev.phase === "pre") {   // 3 段の前: 融合・儀式の演出だけ（その後の光・剣盾・名前はエンジンが順に送る）
+    if (ev.kind === "fusion") fusionPre(ev); else if (ev.kind === "ritual") ritualPre(ev);
+    return;
+  }
+  if (ev.phase === "name") ev = { ...ev, _pre: true };   // 融合・儀式の演出はもう出した
+  if (ev.kind === "fusion" && !ev._pre) {   // 融合召喚: 先に融合の渦（1.1 秒）、弾けた所で召喚の演出
+    fusionPre(ev);
+    setTimeout(() => summon({ ...ev, _pre: true }), FUSION_T * 1000);
+    return;
+  }
+  if (ev.kind === "ritual" && !ev._pre) {   // 儀式召喚: 先に儀式の魔法陣と青い炎（1.1 秒）、光が集まった所で召喚の演出
+    ritualPre(ev);
+    setTimeout(() => summon({ ...ev, _pre: true }), RITUAL_T * 1000);
+    return;
+  }
+  const L = gridLayout();
+  let cx = L.W / 2, cy = L.H / 2, size = Math.min(L.W, L.H) * 0.25, flip = false, ch = size;
+  if (ev.cell !== null && ev.cell !== undefined && ev.cell < L.cols * L.rows) {
+    const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+    cx = L.x0 + (c + 0.5) * L.cw; cy = L.y0 + (r + 0.5) * L.ch; size = L.cw; ch = L.ch;
+    flip = r < L.rows / 2;   // 向かい側（画面の上側）のプレイヤーのマス: 文字をそちらから読める向きに
+  }
+  const bounds = { x0: L.x0, x1: L.x0 + L.cols * L.cw, y0: L.y0, y1: L.y0 + L.rows * L.ch };
+  const col = FX_COLORS[ev.kind] || FX_COLORS.card;
+  const sparks = Array.from({ length: 46 }, () => {
+    const a = Math.random() * Math.PI * 2, v = size * (2.2 + Math.random() * 3.2);
+    return { a, v, life: 0.6 + Math.random() * 0.7, w: 1.5 + Math.random() * 2.5 };
+  });
+  const f = { t0: performance.now(), cx, cy, size, ch, col, sparks, name: ev.name || "", sub: ev.sub || "",
+              flip, bounds, pos: ev.pos || null };
+  if (ev.phase === "burst") {
+    // カードのマスと、その周り 0.4 マス（カメラが手を見る所）には描かない。その外に大きめに描く
+    f.name = ""; f.sub = ""; f.pos = null;
+    f.hole = [cx - size / 2, cy - ch / 2, size, ch];   // カードのマスの中は描かない（認識の画像に光を乗せない）
+    f.burst = true; f.dur = 1.7; f.cell = ev.cell; f.bcol = BURST_COL[ev.pos] || BURST_COL.attack;   // 攻撃 赤・守備 青
+    // レベルで格を変える: 5〜6 は光が太く広がりが大きい、7 以上はさらに輪が増えて長く、盤面が揺れる
+    f.tier = (ev.lv || 0) >= 7 ? 2 : (ev.lv || 0) >= 5 ? 1 : 0; f.dur += 0.4 * f.tier;
+  }
+  else if (ev.phase === "pos") { f.posFx = true; f.name = ""; f.sub = ""; f.dur = 2.5; }
+  else if (ev.phase === "name" && ev.kind !== "back") { f.textOnly = true; f.nameT = 0.0; f.pos = null; }
+  if (ev.kind === "flash") {   // 魔法・罠ゾーンに置いた瞬間: セットの回路の演出の前半だけ（走査線の後半は出さない）
+    stPrep(f, "back"); f.short = true; f.dur = 0.95; f.pos = null;
+  }
+  else if (ev.kind === "spell" || ev.kind === "trap" || ev.kind === "back") stPrep(f, ev.kind);   // 魔法・罠の発動、セットは専用の演出
+  fxList.push(f);
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+// ---- 魔法・罠ゾーンの演出（召喚の魔法陣・光の柱の代わりに描く。カード名の出し方は召喚と同じ）----
+// 魔法 = マスが緑に光り、畳まれた魔法陣が開いて回り、きらめきと記号が昇る。「魔法カード発動！」
+// 罠 = 赤紫の閃光、両側からとらばさみの歯が一気に閉じ、鎖が X に張って、ギザギザの衝撃。「トラップカード発動！」
+// セット = 暗い青のカードの影が手元から滑り込んで収まり、つやが一度流れるだけ（発動ではないので控えめ・短い）
+function stPrep(f, kind) {
+  f.st = kind;
+  if (kind === "spell") {
+    f.glyphs = Array.from({ length: 12 }, (_, i) => i % 4);
+    f.motes = Array.from({ length: 22 }, (_, i) => ({ x: Math.random() * 2 - 1, d: 0.15 + i * 0.05 + Math.random() * 0.1,
+      v: f.ch * (0.7 + Math.random() * 0.6), life: 0.9 + Math.random() * 0.5, r: f.size * (0.04 + Math.random() * 0.035),
+      ph: Math.random() * 6, glyph: Math.random() < 0.35 ? Math.floor(Math.random() * 4) : -1 }));
+    if (/^魔法カード発動/.test(f.name)) f.name = "";   // 「魔法カード発動！」の文字は出さない（緑の演出で分かる）
+  } else if (kind === "trap") {
+    f.nameT = 0.15;
+    if (/^トラップカード発動/.test(f.name)) f.name = "";   // 「トラップカード発動！」の文字は出さない（赤紫の演出で分かる）
+  } else {
+    f.dur = 1.35; f.name = ""; f.sub = "";   // セットは文字を出さない（マスの外に映さない）
+    f.traces = makeTraces(f.size, f.ch);    // 基板の配線（drawSet）
+  }
+}
+// 魔法の記号（小さな丸に十字・三角に点・ひし形・月と線）。原点が真ん中、大きさ s
+function glyph(g, k, s) {
+  g.beginPath();
+  if (k === 0) { g.arc(0, 0, s, 0, 7); g.moveTo(-s * 1.4, 0); g.lineTo(s * 1.4, 0); g.moveTo(0, -s * 1.4); g.lineTo(0, s * 1.4); }
+  else if (k === 1) { g.moveTo(0, -s * 1.2); g.lineTo(s * 1.05, s * 0.7); g.lineTo(-s * 1.05, s * 0.7); g.closePath(); g.moveTo(s * 0.18, 0.1 * s); g.arc(0, 0.1 * s, s * 0.18, 0, 7); }
+  else if (k === 2) { g.moveTo(0, -s * 1.3); g.lineTo(s * 0.8, 0); g.lineTo(0, s * 1.3); g.lineTo(-s * 0.8, 0); g.closePath(); g.moveTo(-s * 0.8, 0); g.lineTo(s * 0.8, 0); }
+  else { g.arc(0, 0, s, Math.PI * 0.3, Math.PI * 1.7); g.moveTo(s * 0.2, -s * 1.3); g.lineTo(s * 0.2, s * 1.3); }
+  g.stroke();
+}
+function star4(g, x, y, r) {   // 4方向に尖るきらめき
+  g.beginPath();
+  for (let k = 0; k < 8; k++) { const th = k * Math.PI / 4, rr = k % 2 ? r * 0.28 : r; g.lineTo(x + Math.cos(th) * rr, y + Math.sin(th) * rr); }
+  g.closePath(); g.fill();
+}
+function drawSpell(g, f, t) {
+  const S = f.size, H = f.ch, a = Math.min(1, t / 0.15) * Math.max(0, 1 - (t - 1.8) / 0.7);
+  const p = Math.min(1, t / 0.45), e = 1 - (1 - p) ** 3;   // e: 魔法陣が開いていく割合
+  g.save(); g.translate(f.cx, f.cy); if (f.flip) g.rotate(Math.PI);   // 持ち主から見た向き: -y が向こう側
+  g.lineCap = "round"; g.lineJoin = "round";
+  // マスが緑に光る（脈打つ縁）
+  const gl = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.95);
+  gl.addColorStop(0, `rgba(16,185,129,${0.45 * a})`); gl.addColorStop(0.7, `rgba(5,150,105,${0.28 * a})`); gl.addColorStop(1, "rgba(5,150,105,0)");
+  g.fillStyle = gl; g.fillRect(-S, -H, 2 * S, 2 * H);
+  g.globalAlpha = a * (0.75 + 0.25 * Math.sin(t * 10)); g.strokeStyle = "#047857"; g.shadowColor = "#10b981"; g.shadowBlur = S * 0.15;
+  g.lineWidth = Math.max(3, S * 0.04); g.beginPath(); g.roundRect(-S * 0.46, -H * 0.46, S * 0.92, H * 0.92, S * 0.06); g.stroke();
+  // 魔法陣: 平たく畳まれた輪が開くように広がり（縦の縮み 0.15 → 1）、輪が描かれ、ゆっくり回る
+  const R = S * 0.72;
+  g.save(); g.scale(1, 0.15 + 0.85 * e); g.rotate(t * 0.8); g.globalAlpha = a;
+  g.strokeStyle = "#065f46"; g.shadowColor = "#34d399"; g.shadowBlur = S * 0.12; g.lineWidth = Math.max(3, S * 0.035);
+  g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + e * Math.PI * 2); g.stroke();
+  g.lineWidth = Math.max(2, S * 0.022);
+  g.beginPath(); g.arc(0, 0, R * 0.8, -Math.PI / 2, -Math.PI / 2 - e * Math.PI * 2, true); g.stroke();
+  const n = f.glyphs.length;   // 輪の間の記号（輪が描かれた所から現れる）
+  g.strokeStyle = "#047857"; g.lineWidth = Math.max(1.5, S * 0.014); g.shadowBlur = S * 0.05;
+  f.glyphs.forEach((k, i) => {
+    if (i / n > e) return;
+    const th = -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2;
+    g.save(); g.translate(Math.cos(th) * R * 0.9, Math.sin(th) * R * 0.9); g.rotate(th + Math.PI / 2); glyph(g, k, R * 0.055); g.restore();
+  });
+  const q = Math.max(0, Math.min(1, (t - 0.2) / 0.35));   // 内側の八芒星（正方形2つ）と小さな輪。反対に回る
+  if (q > 0) {
+    g.rotate(-t * 2.4); g.strokeStyle = "#059669"; g.lineWidth = Math.max(2, S * 0.025); g.shadowBlur = S * 0.1;
+    for (const off of [0, Math.PI / 4]) {
+      g.beginPath();
+      for (let k = 0; k < 4; k++) { const th = off + k * Math.PI / 2; g.lineTo(Math.cos(th) * R * 0.78 * q, Math.sin(th) * R * 0.78 * q); }
+      g.closePath(); g.stroke();
+    }
+    g.beginPath(); g.arc(0, 0, R * 0.3 * q, 0, 7); g.stroke();
+  }
+  g.restore();
+  // 発動の波紋（魔法陣が開き切った所で緑の輪が2つ広がる）
+  for (const d of [0.4, 0.55]) {
+    const tt = t - d;
+    if (tt > 0 && tt < 0.6) {
+      g.globalAlpha = 1 - tt / 0.6; g.strokeStyle = "#059669"; g.shadowBlur = 0; g.lineWidth = Math.max(2, S * 0.05 * (1 - tt / 0.6));
+      g.beginPath(); g.arc(0, 0, S * (0.7 + tt * 1.6), 0, 7); g.stroke();
+    }
+  }
+  // 昇るきらめきと魔法の記号（持ち主から見て向こう側へ、ゆらゆらと）
+  for (const s of f.motes) {
+    const tt = t - s.d;
+    if (tt <= 0 || tt > s.life) continue;
+    const k = tt / s.life, sa = Math.min(1, tt / 0.15) * (1 - k);
+    const x = s.x * S * 0.42 + Math.sin(tt * 5 + s.ph) * S * 0.06, y = H * 0.35 - s.v * tt;
+    g.globalAlpha = sa; g.shadowColor = "#34d399"; g.shadowBlur = S * 0.08;
+    if (s.glyph >= 0) {
+      g.strokeStyle = "#065f46"; g.lineWidth = Math.max(1.5, S * 0.016);
+      g.save(); g.translate(x, y); g.rotate(Math.sin(tt * 3 + s.ph) * 0.5); glyph(g, s.glyph, s.r); g.restore();
+    } else {
+      const r = s.r * (0.8 + 0.4 * Math.sin(tt * 14 + s.ph));
+      g.fillStyle = "#059669"; star4(g, x, y, r * 1.5); g.fillStyle = "#d1fae5"; star4(g, x, y, r * 0.6);
+    }
+  }
+  g.restore();
+}
+function drawTrap(g, f, t) {
+  const S = f.size, H = f.ch, TS = 0.16;   // TS: とらばさみが閉じる時刻
+  const a = Math.min(1, t / 0.03) * Math.max(0, 1 - (t - 1.8) / 0.7);
+  // 閉じた瞬間（ガシャン！）: 盤面全体が赤く光って大きく揺れ、そのあと画面の縁が赤く脈打つ（相手をドキッとさせる）
+  const bt0 = t - TS;
+  if (bt0 >= 0 && bt0 < 0.45) shakeBoard(22 * (1 - bt0 / 0.45));
+  else if (bt0 >= 0.45 && !f.shook) { f.shook = true; shakeBoard(0); }
+  if (bt0 >= 0 && bt0 < 0.28) { g.fillStyle = `rgba(225,29,72,${0.45 * (1 - bt0 / 0.28)})`; g.fillRect(-1e4, -1e4, 2e4, 2e4); }
+  if (bt0 >= 0 && bt0 < 1.6) {
+    const k = Math.max(0, 1 - bt0 / 1.6) * (0.7 + 0.3 * Math.sin(bt0 * 18));
+    const vg = g.createRadialGradient(f.cx, f.cy, S * 1.3, f.cx, f.cy, Math.max(innerWidth, innerHeight) * 0.9);
+    vg.addColorStop(0, "rgba(120,0,30,0)"); vg.addColorStop(1, `rgba(150,0,40,${0.5 * k})`);
+    g.fillStyle = vg; g.fillRect(-1e4, -1e4, 2e4, 2e4);
+  }
+  g.save(); g.translate(f.cx, f.cy); if (f.flip) g.rotate(Math.PI);
+  if (bt0 >= 0 && bt0 < 0.2) { const pop = 1 + 0.18 * (1 - bt0 / 0.2); g.scale(pop, pop); }   // 噛み合った瞬間に跳ねる
+  g.lineCap = "round"; g.lineJoin = "round";
+  // 閉じた瞬間の揺れ
+  if (t > TS && t < TS + 0.35) { const sh = S * 0.05 * (1 - (t - TS) / 0.35); g.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh); }
+  // 最初の赤紫の閃光（置いた瞬間と、閉じた瞬間の2回）
+  for (const [d, k] of [[0, 0.9], [TS, 0.7]]) {
+    const tt = t - d;
+    if (tt >= 0 && tt < 0.22) {
+      const fl = (1 - tt / 0.22) * k, rg = g.createRadialGradient(0, 0, 0, 0, 0, S * 1.4);
+      rg.addColorStop(0, `rgba(225,29,72,${fl})`); rg.addColorStop(0.45, `rgba(190,24,93,${0.7 * fl})`); rg.addColorStop(1, "rgba(190,24,93,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, S * 1.4, 0, 7); g.fill();
+    }
+  }
+  // マスが暗い赤に沈み、縁が警告のように点滅する
+  g.fillStyle = `rgba(76,5,25,${0.35 * a})`; g.beginPath(); g.roundRect(-S * 0.46, -H * 0.46, S * 0.92, H * 0.92, S * 0.06); g.fill();
+  g.globalAlpha = a * (t < 1.2 && Math.floor(t * 8) % 2 ? 0.35 : 1);
+  g.strokeStyle = "#be123c"; g.shadowColor = "#f43f5e"; g.shadowBlur = S * 0.15; g.lineWidth = Math.max(3, S * 0.045); g.stroke();
+  // ギザギザの衝撃（閉じた瞬間に広がるトゲの星と、ギザギザの輪）
+  const bt = t - TS;
+  if (bt > 0 && bt < 0.45) {
+    const u = bt / 0.45, R = S * (0.4 + u * 1.0);
+    g.globalAlpha = 1 - u; g.fillStyle = "rgba(190,18,60,.55)"; g.shadowBlur = 0; g.beginPath();
+    for (let k = 0; k < 28; k++) { const th = k * Math.PI / 14 + 0.1, rr = k % 2 ? R * 0.55 : R * (0.9 + 0.2 * ((k * 7) % 3) / 2); g.lineTo(Math.cos(th) * rr, Math.sin(th) * rr); }
+    g.closePath(); g.fill();
+    g.strokeStyle = "#9f1239"; g.lineWidth = Math.max(2, S * 0.035 * (1 - u)); g.beginPath();
+    for (let k = 0; k <= 40; k++) { const th = k * Math.PI / 20, rr = R * 1.15 * (k % 2 ? 0.92 : 1.05); g.lineTo(Math.cos(th) * rr, Math.sin(th) * rr); }
+    g.stroke();
+  }
+  // とらばさみの歯: 左右から一気に閉じ（加速して）、歯がかみ合う
+  const c = t < TS ? (t / TS) ** 2 : 1, X = (1 - c) * S * 0.7, N = 5, pitch = H * 0.9 / N, h = H * 0.45;
+  g.globalAlpha = a; g.fillStyle = "#4c0519"; g.strokeStyle = "#e11d48"; g.shadowColor = "#db2777"; g.shadowBlur = S * 0.1; g.lineWidth = Math.max(2.5, S * 0.03);
+  for (const m of [1, -1]) {   // m = 1: 右の歯、-1: 左の歯（半歯ずらしてかみ合う）
+    const xo = S * 0.5 + X, xb = S * 0.34 + X, tip = -S * 0.08 + X;
+    const ys = m > 0 ? Array.from({ length: N }, (_, i) => -h + (i + 0.5) * pitch) : Array.from({ length: N - 1 }, (_, i) => -h + (i + 1) * pitch);
+    g.beginPath(); g.moveTo(m * xo, -h); g.lineTo(m * xo, h); g.lineTo(m * xb, h);
+    for (let i = ys.length - 1; i >= 0; i--) { g.lineTo(m * xb, ys[i] + pitch / 2); g.lineTo(m * tip, ys[i]); g.lineTo(m * xb, ys[i] - pitch / 2); }
+    g.lineTo(m * xb, -h); g.closePath(); g.fill(); g.stroke();
+  }
+  // 鎖: 閉じた後、マスの外の四隅から X に張る（輪が交互に向きを変える）。張った後も少し震える
+  const ct = t - TS - 0.04;
+  if (ct > 0) {
+    const ext = Math.min(1, ct / 0.12), L = Math.hypot(S * 0.8, H * 0.75), sp = S * 0.11, lw = S * 0.065;
+    g.strokeStyle = "#1e293b"; g.shadowColor = "#db2777"; g.shadowBlur = S * 0.08; g.lineWidth = Math.max(2, S * 0.024);
+    for (const s of [1, -1]) {
+      const th = Math.atan2(H * 0.75, s * S * 0.8), rattle = Math.sin(t * 40) * S * 0.012 * Math.max(0, 1 - ct / 0.6);
+      g.save(); g.rotate(th); g.translate(0, rattle);
+      const cnt = Math.floor(2 * L / sp);
+      for (let i = 0; i <= cnt; i++) {
+        const x = -L + i * sp;   // 両端から真ん中へ伸びる
+        if (Math.abs(x) < L * (1 - ext)) continue;
+        g.beginPath();
+        if (i % 2) g.ellipse(x, 0, sp * 0.62, lw * 0.22, 0, 0, 7); else g.ellipse(x, 0, sp * 0.62, lw * 0.6, 0, 0, 7);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
+  g.restore();
+}
+// 魔法・罠ゾーンに置いた瞬間の稲妻（0.55 秒）: マスの縁をバチバチと電気が走り、外から縁へ稲妻が何本か落ちる。
+// 白くしたマスの上でも見えるよう、紫・青の濃い色に白い芯。ギザギザは 45ms ごとに引き直す
+function stJag(g, x0, y0, x1, y1, seed, w, a) {
+  let r = seed;
+  const R = () => ((r = (r * 9301 + 49297) % 233280) / 233280 - 0.5);
+  const N = 8, nx = -(y1 - y0), ny = x1 - x0, pts = [[x0, y0]];
+  for (let i = 1; i < N; i++) { const u = i / N, k = R() * 0.16; pts.push([x0 + (x1 - x0) * u + nx * k, y0 + (y1 - y0) * u + ny * k]); }
+  pts.push([x1, y1]);
+  g.lineJoin = "round"; g.lineCap = "round";
+  for (const [lw, col] of [[w * 3.2, `rgba(76,29,149,${0.45 * a})`], [w * 1.8, `rgba(37,99,235,${0.9 * a})`], [w * 0.7, `rgba(224,242,254,${a})`]]) {
+    g.strokeStyle = col; g.lineWidth = lw;
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  }
+}
+function drawStFlash(g, f, t) {
+  const S = f.size, H = f.ch, a = t < 0.04 ? t / 0.04 : Math.max(0, 1 - (t - 0.3) / 0.25);
+  if (a <= 0) return;
+  g.save(); g.translate(f.cx, f.cy);
+  if (t < 0.12) { g.fillStyle = `rgba(99,102,241,${0.35 * (1 - t / 0.12)})`; g.fillRect(-S / 2, -H / 2, S, H); }
+  const fr = Math.floor(t * 22), w = Math.max(2, S * 0.02);
+  g.shadowColor = "#6366f1"; g.shadowBlur = S * 0.06;
+  const c = [[-S / 2, -H / 2], [S / 2, -H / 2], [S / 2, H / 2], [-S / 2, H / 2]];
+  for (let e = 0; e < 4; e++) stJag(g, ...c[e], ...c[(e + 1) % 4], 31 + e * 17 + fr * 7, w, a);   // 縁を走る電気
+  for (let i = 0; i < 5; i++) {   // 外から縁へ落ちる稲妻
+    const st = i * 0.06; if (t < st || t > st + 0.2) continue;
+    const ang = f.seed + i * 2.4, Rr = Math.max(S, H) * 0.95;
+    const ex = Math.max(-S / 2, Math.min(S / 2, Math.cos(ang) * S)), ey = Math.max(-H / 2, Math.min(H / 2, Math.sin(ang) * H));
+    stJag(g, Math.cos(ang) * Rr, Math.sin(ang) * Rr, ex, ey, 99 + i * 13 + fr * 5, w * 1.3, a * (1 - (t - st) / 0.2));
+  }
+  g.restore();
+}
+function drawSet(g, f, t) {
+  // セット: 基板の回路。真ん中のチップが点灯し、そこから配線がマスの縁へ伸びて光の粒が外へ走る。
+  // 最後にカードの縁を光が一周して走査線が横切る。マスの中だけ（続けて置いた隣のカードの認識の邪魔をしない）
+  const S = f.size, H = f.ch, cw = S * 0.86, chh = Math.min(H * 0.9, cw * 1.46);
+  const fade = Math.min(1, t / 0.08) * Math.max(0, 1 - (t - (f.short ? 0.75 : 1.1)) / (f.short ? 0.2 : 0.25));   // short: 前半だけ
+  g.save(); g.translate(f.cx, f.cy); if (f.flip) g.rotate(Math.PI);
+  g.beginPath(); g.rect(-S / 2, -H / 2, S, H); g.clip();
+  g.lineCap = "round"; g.lineJoin = "round";
+  const lw = Math.max(2, S * 0.016), cs = S * 0.16;
+  // 配線（濃い青緑）: 出発の遅れに合わせて、始点から伸びていく
+  for (const tr of f.traces) {
+    const p = Math.min(1, Math.max(0, (t - tr.d) / 0.28));
+    if (p <= 0) continue;
+    g.globalAlpha = 0.85 * fade; g.strokeStyle = "#0b4f63"; g.lineWidth = lw;
+    tracePath(g, tr, 0, tr.len * p); g.stroke();
+
+  }
+  // 光の粒: 配線が引けたら、始点から終点（カードの縁）へ走る。尾を引く
+  for (const tr of f.traces) {
+    const q = (t - tr.d - 0.1) / 0.45;
+    if (q <= 0 || q > 1.25) continue;
+    const head = Math.min(1, q) * tr.len, tail = Math.max(0, head - tr.len * 0.35);
+    g.globalAlpha = fade * (q > 1 ? 1 - (q - 1) / 0.25 : 1);
+    g.shadowColor = "#06b6d4"; g.shadowBlur = S * 0.05;
+    g.strokeStyle = "#0891b2"; g.lineWidth = lw * 2.2; tracePath(g, tr, tail, head); g.stroke();
+    g.strokeStyle = "#a5f3fc"; g.lineWidth = lw * 1.1; tracePath(g, tr, Math.max(tail, head - tr.len * 0.1), head); g.stroke();
+    g.shadowBlur = 0;
+    if (q >= 1) {   // 終点（マスの縁）のパッド（届いたら光る）
+      const e = tr.pts[tr.pts.length - 1];
+      g.fillStyle = "#0e7490"; g.beginPath(); g.arc(e[0], e[1], lw * 2.4, 0, 7); g.fill();
+      g.fillStyle = "#cffafe"; g.beginPath(); g.arc(e[0], e[1], lw * 1.1, 0, 7); g.fill();
+    }
+  }
+  // 真ん中のチップ: 最初に現れて点灯し、そこから光が外へ出ていく
+  const cp = Math.min(1, t / 0.1), lit = Math.min(1, Math.max(0, (t - 0.06) / 0.12));   // まずチップが点く
+  if (cp > 0) {
+    g.globalAlpha = fade * cp;
+    g.fillStyle = lit > 0 ? `rgba(8,145,178,${0.35 + 0.55 * lit})` : "rgba(11,79,99,.35)";
+    g.strokeStyle = "#0b4f63"; g.lineWidth = lw * 1.4;
+    g.beginPath(); g.roundRect(-cs, -cs, cs * 2, cs * 2, cs * 0.15); g.fill(); g.stroke();
+    if (lit > 0) {
+      g.shadowColor = "#22d3ee"; g.shadowBlur = S * 0.08 * lit; g.strokeStyle = "#a5f3fc"; g.lineWidth = lw;
+      g.beginPath(); g.roundRect(-cs * 0.55, -cs * 0.55, cs * 1.1, cs * 1.1, cs * 0.1); g.stroke(); g.shadowBlur = 0;
+    }
+  }
+  // 走査線（縦に流れる）はユーザーの希望で外した
+  const sc = -1;
+  if (sc > 0 && sc < 1) {
+    const y = chh / 2 - sc * chh;   // 持ち主の側（+y）から奥へ
+    const gr = g.createLinearGradient(0, y - chh * 0.08, 0, y + chh * 0.08);
+    gr.addColorStop(0, "rgba(14,116,144,0)"); gr.addColorStop(0.5, "rgba(8,145,178,.75)"); gr.addColorStop(1, "rgba(14,116,144,0)");
+    g.globalAlpha = fade; g.fillStyle = gr; g.fillRect(-cw / 2, y - chh * 0.08, cw, chh * 0.16);
+    g.strokeStyle = "#a5f3fc"; g.lineWidth = lw; g.beginPath(); g.moveTo(-cw / 2, y); g.lineTo(cw / 2, y); g.stroke();
+  }
+  g.restore();
+}
+// 3 段の①（召喚の光）: カードとその周り（カメラが手を見る所 = f.hole）には描かず、その外を囲むように光る。
+// 穴の縁に光の枠 → 外へ広がる魔法陣・衝撃波・光の筋・火花。どれも穴より外から始まるので、途切れて見えない
+function drawBurst(g, f, t, W, H) {
+  // カードのマスの周りが光る（攻撃表示 赤・守備表示 青）（マスのすぐ外だけ。光がふくらんで、細い光の枠が少し外へ広がって消える）
+  const [hx, hy, hw, hh] = f.hole, S = f.size;
+  const [Y, YW] = f.bcol;
+  const tier = f.tier || 0, T = 1 + 0.45 * tier;
+  const fin = Math.min(1, t / 0.08), out = Math.max(0, 1 - (t - 0.9 - 0.4 * tier) / 0.8), pulse = 0.85 + 0.15 * Math.sin(t * 14);
+  if (tier === 2 && t < 0.9) shakeBoard(9 * (1 - t / 0.9));
+  const rr = S * 0.06;
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(hx, hy, hw, hh); g.clip("evenodd");
+  g.globalCompositeOperation = "lighter";
+  // マスの縁から外へ、やわらかい光（何重かの太い線を外ほど薄く）
+  const glowW = S * (0.16 + 0.1 * Math.min(1, t / 0.4)) * T;
+  for (let i = 6; i >= 1; i--) {
+    const e = glowW * i / 6, a = fin * out * pulse * (1 - i / 7) * 0.45;
+    g.strokeStyle = `rgba(${Y},${a})`; g.lineWidth = glowW / 3;
+    g.beginPath(); g.roundRect(hx - e, hy - e, hw + 2 * e, hh + 2 * e, rr + e); g.stroke();
+  }
+  // マスの縁の明るい線
+  g.strokeStyle = `rgba(${YW},${fin * out})`; g.lineWidth = Math.max(3, S * 0.035);
+  g.shadowColor = `rgb(${Y})`; g.shadowBlur = S * 0.15;
+  g.beginPath(); g.roundRect(hx - S * 0.015, hy - S * 0.015, hw + S * 0.03, hh + S * 0.03, rr); g.stroke();
+  g.shadowBlur = 0;
+  // 細い光の枠が少し外へ広がって消える（2 回）
+  for (const d of [0, 0.25, 0.5, 0.75].slice(0, 2 + tier)) {
+    const tt = t - d;
+    if (tt <= 0 || tt > 0.7) continue;
+    const e = S * (0.03 + 0.35 * T * (1 - Math.pow(1 - tt / 0.7, 2))), a = fin * (1 - tt / 0.7);
+    g.strokeStyle = `rgba(${YW},${a * 0.9})`; g.lineWidth = Math.max(2, S * 0.02);
+    g.beginPath(); g.roundRect(hx - e, hy - e, hw + 2 * e, hh + 2 * e, rr + e); g.stroke();
+  }
+  // 縁からこぼれる光の粒（近くで消える）
+  const per = 2 * (hw + hh);
+  f.sparks.forEach((p, i) => {
+    const life = 0.5 + p.life * 0.6, tt = t - (i % 8) * 0.04;
+    if (tt <= 0 || tt > life) return;
+    let u = (p.a / (Math.PI * 2)) * per, x, y, nx, ny;
+    if (u < hw) { x = hx + u; y = hy; nx = 0; ny = -1; }
+    else if ((u -= hw) < hh) { x = hx + hw; y = hy + u; nx = 1; ny = 0; }
+    else if ((u -= hh) < hw) { x = hx + hw - u; y = hy + hh; nx = 0; ny = 1; }
+    else { u -= hw; x = hx; y = hy + hh - u; nx = -1; ny = 0; }
+    const k = tt / life, dist = S * 0.3 * T * k;
+    g.fillStyle = `rgba(${YW},${(1 - k) * 0.9})`;
+    g.beginPath(); g.arc(x + nx * dist, y + ny * dist, p.w * 1.1 * (1 - k * 0.5), 0, Math.PI * 2); g.fill();
+  });
+  g.restore();
+}
+// 配線（折れ線）の、始点から a〜b の長さの部分のパスを作る
+function tracePath(g, tr, a, b) {
+  g.beginPath();
+  let acc = 0, started = false;
+  for (let i = 1; i < tr.pts.length; i++) {
+    const [x0, y0] = tr.pts[i - 1], [x1, y1] = tr.pts[i], L = Math.hypot(x1 - x0, y1 - y0);
+    const s0 = Math.max(a, acc), s1 = Math.min(b, acc + L);
+    if (s1 > s0 && L > 0) {
+      const u0 = (s0 - acc) / L, u1 = (s1 - acc) / L;
+      if (!started) { g.moveTo(x0 + (x1 - x0) * u0, y0 + (y1 - y0) * u0); started = true; }
+      g.lineTo(x0 + (x1 - x0) * u1, y0 + (y1 - y0) * u1);
+    }
+    acc += L;
+    if (acc >= b) break;
+  }
+}
+// セットの配線を作る: マスの縁（四辺）から内へ、縦横と 45° の折れで進み、カードの縁で止まる（基板の配線らしく）
+function makeTraces(S, H) {
+  const cs = S * 0.16, out = [];   // cs: 真ん中のチップの半分の大きさ。配線はマスの縁からチップへ集まる
+  const n = 16, step = S * 0.08;
+  for (let i = 0; i < n; i++) {
+    const side = i % 4, u = (Math.floor(i / 4) + 0.5 + (Math.random() - 0.5) * 0.6) / Math.ceil(n / 4) - 0.5;
+    let x, y, dx, dy;
+    if (side === 0) { x = u * S * 0.9; y = -H / 2; dx = 0; dy = 1; }
+    else if (side === 1) { x = S / 2; y = u * H * 0.9; dx = -1; dy = 0; }
+    else if (side === 2) { x = u * S * 0.9; y = H / 2; dx = 0; dy = -1; }
+    else { x = -S / 2; y = u * H * 0.9; dx = 1; dy = 0; }
+    const pts = [[x, y]];
+    // 目標: チップの辺の上の足（来た側の辺）
+    const tx = side === 1 ? cs : side === 3 ? -cs : (Math.random() - 0.5) * cs * 1.6;
+    const ty = side === 0 ? -cs : side === 2 ? cs : (Math.random() - 0.5) * cs * 1.6;
+    for (let k = 0; k < 16; k++) {
+      if (Math.abs(x - tx) < step * 0.6 && Math.abs(y - ty) < step * 0.6) { pts.push([tx, ty]); x = tx; y = ty; break; }
+      // まっすぐ／45° 曲がる。目標へ近づく向きを選ぶ
+      const ex = tx - x, ey = ty - y;
+      const cands = [[dx, dy], [Math.sign(ex) || dx, 0], [0, Math.sign(ey) || dy], [Math.sign(ex) || 1, Math.sign(ey) || 1]];
+      const c = k === 0 ? [dx, dy] : cands[Math.floor(Math.random() * cands.length)];
+      const len = step * (0.8 + Math.random() * 1.4) / Math.hypot(c[0], c[1]);
+      x += c[0] * len; y += c[1] * len;
+      x = Math.max(-S / 2 * 0.97, Math.min(S / 2 * 0.97, x)); y = Math.max(-H / 2 * 0.97, Math.min(H / 2 * 0.97, y));
+      if (Math.abs(x) < cs && Math.abs(y) < cs) { x = tx; y = ty; }   // チップの中に入ったら足に着く
+      pts.push([x, y]);
+      if (x === tx && y === ty) break;
+    }
+    let len = 0;
+    for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+    if (len > 0) out.push({ pts: pts.reverse(), len, d: 0.12 + Math.random() * 0.18 });   // チップから外へ
+  }
+  return out;
+}
+// 墓地へ送られた: マスが暗く沈み、紫の炎が縁に灯り、魂がいくつも昇っていく。「墓地へ」
+// ---- カード別の追加演出（engine.SPECIAL_FX。召喚の演出の後に重ねる）----
+const SPECIAL = { magical_girl: { dur: 3.0, init: initMagical, draw: drawMagical },
+                  white_dragon: { dur: 4.4, init: initDragon, draw: drawDragon } };
+function special(ev) {
+  // 表（cardfx.json）にあって専用（bespoke）でなければ表の演出を使う（ブルーアイズは 2026-12-18 に全身の竜の表の演出へ）
+  const spec = typeof CFX !== "undefined" && CFX.table ? CFX.table[ev.fx] : null;
+  const sp = spec && !spec.bespoke ? null : SPECIAL[ev.fx], L = gridLayout();
+  if (!sp) {   // 表（cardfx.json）の演出: cardfx.js の部品を重ねて描く
+    const f = typeof cfxStart === "function" ? cfxStart(ev, L) : null;
+    if (!f) return;
+    f.special = "cfx";
+    fxList.push(f);
+    document.getElementById("hint").style.opacity = 0;
+    if (fxList.length === 1) requestAnimationFrame(fxFrame);
+    return;
+  }
+  if (ev.cell === null || ev.cell === undefined || ev.cell >= L.cols * L.rows) return;
+  const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+  const f = { special: ev.fx, dur: sp.dur, t0: performance.now(), cx: L.x0 + (c + 0.5) * L.cw, cy: L.y0 + (r + 0.5) * L.ch,
+              S: L.cw, w: L.cw, h: L.ch, flip: r < L.rows / 2,
+              bounds: { x0: L.x0, x1: L.x0 + L.cols * L.cw, y0: L.y0, y1: L.y0 + L.rows * L.ch } };
+  sp.init(f);
+  fxList.push(f);
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+// 「マジカル・ハート」（ブラック・マジシャン・ガール）: 桃色と金のかわいい魔法。
+// 0〜0.9 秒 金の星の杖先がカードの周りにハートを描き（桃色のきらきらの軌跡）、0.9〜1.2 秒 ハートが「キュン」と脈打ち、
+// 1.2 秒 弾けて小さなハート・星・泡が持ち主から見て上へふわふわ昇る。全体はプレイヤーから読める向き（上側は逆さ）
+const MG_PINK = "255,105,180", MG_LIGHT = "255,182,222", MG_GOLD = "255,214,102", MG_LILAC = "200,160,255";
+function heartPt(u) {   // u: 0〜1（上のくぼみから時計回り）。大きさ ±1 くらい、上が負
+  const a = u * Math.PI * 2;
+  const x = 16 * Math.sin(a) ** 3, y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+  return [x / 17, y / 17 - 0.15];
+}
+function initMagical(f) {
+  const R = Math.max(f.w, f.h) * 0.78;
+  f.R = R;
+  f.bits = Array.from({ length: 34 }, (_, i) => {
+    const [hx, hy] = heartPt(i / 34);
+    const k = i % 3;   // 0 ハート・1 星・2 泡
+    return { x: hx * R, y: hy * R, vx: hx * R * (0.25 + Math.random() * 0.35), vy: -R * (0.5 + Math.random() * 0.7),
+             s: R * (k === 2 ? 0.05 + Math.random() * 0.05 : 0.07 + Math.random() * 0.06), k,
+             col: [MG_PINK, MG_LIGHT, MG_GOLD, MG_LILAC][i % 4], ph: Math.random() * 6, rot: (Math.random() - 0.5) * 0.8 };
+  });
+  f.twinkles = Array.from({ length: 14 }, () => ({ u: Math.random(), d: Math.random() * 0.8, s: 0.6 + Math.random() * 0.8 }));
+}
+function mgHeart(g, x, y, s) {   // 塗りつぶしのハート（真ん中 x,y、大きさ s）
+  g.beginPath();
+  g.moveTo(x, y + s * 0.35);
+  g.bezierCurveTo(x - s * 1.1, y - s * 0.35, x - s * 0.45, y - s * 1.05, x, y - s * 0.45);
+  g.bezierCurveTo(x + s * 0.45, y - s * 1.05, x + s * 1.1, y - s * 0.35, x, y + s * 0.35);
+  g.fill();
+}
+function mgStar(g, x, y, s, rot) {   // 5 つの角の星
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = rot - Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.45 : s;
+    i ? g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : g.moveTo(x + r * Math.cos(a), y + r * Math.sin(a));
+  }
+  g.closePath(); g.fill();
+}
+function mgTwinkle(g, x, y, s) {   // 十字のきらめき
+  g.beginPath();
+  g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s);
+  g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fill();
+}
+function drawMagical(g, f, t) {
+  const R = f.R, DRAW = 0.9, PULSE = 1.2;
+  const fade = Math.max(0, Math.min(1, (f.dur - t) / 0.6));
+  g.save();
+  g.translate(f.cx, f.cy);
+  if (f.flip) g.rotate(Math.PI);
+  g.globalCompositeOperation = "lighter";
+  // ハートの線（描いた所まで）。脈打つ間は太く明るく、弾けたら広がって消える
+  const prog = Math.min(1, t / DRAW);
+  const beat = t > DRAW && t < PULSE ? Math.sin((t - DRAW) / (PULSE - DRAW) * Math.PI) : 0;
+  const after = Math.max(0, t - PULSE);
+  const scale = 1 + beat * 0.08 + after * 0.5;
+  const lineA = t < PULSE ? 1 : Math.max(0, 1 - after / 0.45);
+  if (lineA > 0) {
+    const N = Math.max(2, Math.floor(120 * prog));
+    for (const [w, a] of [[R * 0.11, 0.18], [R * 0.05, 0.4], [R * 0.018, 1]]) {
+      g.strokeStyle = `rgba(${w < R * 0.03 ? MG_LIGHT : MG_PINK},${a * lineA * (1 + beat)})`;
+      g.lineWidth = w * (1 + beat); g.lineCap = "round"; g.lineJoin = "round";
+      g.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const [x, y] = heartPt(i / 120);
+        i ? g.lineTo(x * R * scale, y * R * scale) : g.moveTo(x * R * scale, y * R * scale);
+      }
+      g.stroke();
+    }
+    // 脈打つ時は中もほんのり桃色に
+    if (beat > 0) {
+      g.fillStyle = `rgba(${MG_PINK},${0.16 * beat})`;
+      g.beginPath();
+      for (let i = 0; i <= 120; i++) { const [x, y] = heartPt(i / 120); i ? g.lineTo(x * R * scale, y * R * scale) : g.moveTo(x * R * scale, y * R * scale); }
+      g.fill();
+    }
+  }
+  // 杖の先の星（描いている間）とその後ろのきらきら
+  if (t < DRAW + 0.1) {
+    const [x, y] = heartPt(Math.min(1, t / DRAW));
+    const px = x * R, py = y * R;
+    const grd = g.createRadialGradient(px, py, 0, px, py, R * 0.3);
+    grd.addColorStop(0, `rgba(${MG_GOLD},0.9)`); grd.addColorStop(1, `rgba(${MG_PINK},0)`);
+    g.fillStyle = grd; g.beginPath(); g.arc(px, py, R * 0.3, 0, 7); g.fill();
+    g.fillStyle = `rgba(255,250,220,1)`; mgStar(g, px, py, R * 0.11, t * 9);
+    for (let k = 1; k <= 6; k++) {   // 軌跡にこぼれる粒
+      const u = Math.max(0, t / DRAW - k * 0.025);
+      const [qx, qy] = heartPt(u);
+      g.fillStyle = `rgba(${k % 2 ? MG_GOLD : MG_LIGHT},${0.8 - k * 0.11})`;
+      mgTwinkle(g, qx * R + Math.sin(k * 7 + t * 20) * R * 0.04, qy * R + Math.cos(k * 5 + t * 17) * R * 0.04, R * (0.05 - k * 0.005));
+    }
+  }
+  // 線の上でまたたくきらめき
+  for (const tw of f.twinkles) {
+    const tt = t - tw.d;
+    if (tt < 0 || tw.u > prog || t > PULSE + 0.3) continue;
+    const [x, y] = heartPt(tw.u), a = Math.max(0, Math.sin(tt * 7 * tw.s));
+    g.fillStyle = `rgba(255,255,255,${0.9 * a})`;
+    mgTwinkle(g, x * R, y * R, R * 0.045 * tw.s * (0.6 + a));
+  }
+  // 弾けた所: 光の輪と、昇るハート・星・泡
+  if (after > 0) {
+    const ra = Math.max(0, 1 - after / 0.5);
+    if (ra > 0) {
+      const grd = g.createRadialGradient(0, 0, 0, 0, 0, R * (0.4 + after * 1.4));
+      grd.addColorStop(0, `rgba(255,240,250,${0.55 * ra})`); grd.addColorStop(1, `rgba(${MG_PINK},0)`);
+      g.fillStyle = grd; g.beginPath(); g.arc(0, 0, R * (0.4 + after * 1.4), 0, 7); g.fill();
+      g.strokeStyle = `rgba(${MG_LIGHT},${0.7 * ra})`; g.lineWidth = R * 0.025;
+      g.beginPath(); g.arc(0, 0, R * (0.5 + after * 1.6), 0, 7); g.stroke();
+    }
+    for (const b of f.bits) {
+      const u = after, ease = 1 - Math.exp(-u * 3);
+      const x = b.x + b.vx * ease + Math.sin(u * 4 + b.ph) * R * 0.06;
+      const y = b.y + b.vy * u * 0.9 + b.vy * 0.25 * ease;
+      const a = Math.max(0, Math.min(1, (1.6 - u) / 0.6)) * fade;
+      if (a <= 0) continue;
+      const sc = Math.min(1, u / 0.12);
+      g.fillStyle = `rgba(${b.col},${a})`;
+      if (b.k === 0) {
+        g.save(); g.translate(x, y); g.rotate(b.rot + Math.sin(u * 5 + b.ph) * 0.25);
+        mgHeart(g, 0, 0, b.s * sc); g.restore();
+      } else if (b.k === 1) mgStar(g, x, y, b.s * sc, b.ph + u * 3);
+      else {   // 泡: 縁だけ＋つや
+        g.strokeStyle = `rgba(${b.col},${0.8 * a})`; g.lineWidth = Math.max(1, b.s * 0.18);
+        g.beginPath(); g.arc(x, y, b.s * sc * 1.2, 0, 7); g.stroke();
+        g.fillStyle = `rgba(255,255,255,${0.7 * a})`; g.beginPath(); g.arc(x - b.s * 0.4, y - b.s * 0.4, b.s * 0.25, 0, 7); g.fill();
+      }
+    }
+  }
+  g.restore();
+}
+// 「白き閃光」（ブルーアイズ・ホワイトドラゴン）: 迫力。音（audio.make_dragon_sound）に合わせる:
+// 0〜0.6 秒 盤面が暗くなり青白い稲妻 → 0.55〜1.3 秒 カードの後ろから光の翼が大きく開く → 0.75〜2.1 秒 咆哮
+// （衝撃波の輪・盤面が揺れる） → 2.1〜2.9 秒 カードの前（相手側）に光の玉が溜まる → 2.9 秒 白く光り、
+// 相手側の端まで光線 → 4.4 秒で消える。持ち主から見た向き（前 = 相手側）で描く
+const DR_BLUE = "120,190,255", DR_ICE = "200,235,255", DR_WHITE = "255,255,255";
+function initDragon(f) {
+  const b = f.bounds;
+  f.reach = f.flip ? b.y1 - f.cy : f.cy - b.y0;   // 相手側の端までの距離
+  f.bolts = Array.from({ length: 9 }, (_, i) => ({ t: Math.random() * 0.6, a: Math.random() * 6.28, len: 0.9 + Math.random() * 0.8,
+                                                 seed: Math.random() * 1000, late: i < 3 }));
+  f.motes = Array.from({ length: 60 }, () => ({ a: Math.random() * 6.28, r: 1.2 + Math.random() * 1.8, d: Math.random() * 0.5,
+                                              s: 1 + Math.random() * 2.5 }));
+  f.shook = false;
+}
+function shakeBoard(px) {
+  const tr = px ? `translate(${(Math.random() - 0.5) * px}px,${(Math.random() - 0.5) * px}px)` : "";
+  for (const id of ["pgrid", "xswirl", "fx"]) { const el = document.getElementById(id); if (el) el.style.transform = tr; }
+}
+function drBolt(g, x0, y0, x1, y1, seed, w, a) {   // ギザギザの稲妻
+  let rnd = seed;
+  const R = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280 - 0.5);
+  const N = 9, pts = [[x0, y0]];
+  for (let i = 1; i < N; i++) {
+    const u = i / N, nx = -(y1 - y0), ny = x1 - x0, k = R() * 0.22;
+    pts.push([x0 + (x1 - x0) * u + nx * k, y0 + (y1 - y0) * u + ny * k]);
+  }
+  pts.push([x1, y1]);
+  for (const [lw, la, col] of [[w * 4, 0.25, DR_BLUE], [w, 1, DR_WHITE]]) {
+    g.strokeStyle = `rgba(${col},${la * a})`; g.lineWidth = lw; g.lineJoin = "round";
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  }
+}
+function drWing(g, side, S, open, flap, a) {   // 光の翼（side: 1 右・-1 左）。根元はカードの後ろの肩
+  g.save();
+  g.scale(side, 1);
+  g.translate(S * 0.22, S * 0.1);
+  g.rotate(-0.15 - 0.3 * open + flap * 0.1);
+  const L = S * (0.4 + 2.0 * open);   // 翼の長さ
+  const elbow = [L * 0.38, -L * 0.5];   // 腕の関節（上へ持ち上がる）
+  // 指の先（上の先端から下へ）。骨は外へふくらむ曲線
+  const tips = [[L * 1.02, -L * 0.78], [L * 1.08, -L * 0.3], [L * 0.95, L * 0.1], [L * 0.7, L * 0.42], [L * 0.35, L * 0.55]];
+  const ctl = (p, k) => [(elbow[0] + p[0]) / 2 + (p[1] - elbow[1]) * k, (elbow[1] + p[1]) / 2 - (p[0] - elbow[0]) * k];
+  // 膜: 腕 → 先 → 指と指の間は内側へ大きくたわむ（コウモリの翼のような縁）→ 根元
+  const path = () => {
+    g.beginPath(); g.moveTo(0, 0);
+    g.quadraticCurveTo(L * 0.1, -L * 0.45, ...elbow);
+    g.quadraticCurveTo(...ctl(tips[0], -0.12), ...tips[0]);
+    for (let i = 1; i < tips.length; i++) {
+      const [px, py] = tips[i - 1], [qx, qy] = tips[i];
+      const mx = (px + qx) / 2, my = (py + qy) / 2;
+      g.quadraticCurveTo(mx + (elbow[0] - mx) * 0.38, my + (elbow[1] - my) * 0.38, qx, qy);
+    }
+    g.quadraticCurveTo(L * 0.12, L * 0.3, 0, S * 0.12); g.closePath();
+  };
+  const grd = g.createRadialGradient(elbow[0], elbow[1], 0, elbow[0], elbow[1], L * 1.1);
+  grd.addColorStop(0, `rgba(${DR_ICE},${0.6 * a})`); grd.addColorStop(0.6, `rgba(${DR_BLUE},${0.35 * a})`);
+  grd.addColorStop(1, `rgba(${DR_BLUE},${0.12 * a})`);
+  g.fillStyle = grd; path(); g.fill();
+  g.strokeStyle = `rgba(${DR_ICE},${0.7 * a})`; g.lineWidth = Math.max(1.5, S * 0.012); path(); g.stroke();   // 膜の縁
+  // 骨: 腕（太い）と指（先へ細く、外へ反る）。青い光の上に白い芯
+  const bones = () => {
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.1, -L * 0.45, ...elbow); g.stroke();
+    for (const tp of tips) { g.beginPath(); g.moveTo(...elbow); g.quadraticCurveTo(...ctl(tp, -0.12), ...tp); g.stroke(); }
+  };
+  g.lineCap = "round";
+  g.strokeStyle = `rgba(${DR_BLUE},${0.35 * a})`; g.lineWidth = S * 0.07; bones();
+  g.strokeStyle = `rgba(${DR_WHITE},${0.95 * a})`; g.lineWidth = Math.max(2, S * 0.022); bones();
+  // 先の小さな爪の光
+  for (const tp of [elbow, tips[0]]) {
+    g.fillStyle = `rgba(${DR_WHITE},${a})`; g.beginPath(); g.arc(tp[0], tp[1], S * 0.03, 0, 7); g.fill();
+  }
+  g.restore();
+}
+function drawDragon(g, f, t) {
+  const S = Math.max(f.w, f.h), W = innerWidth, H = innerHeight;
+  const fade = Math.max(0, Math.min(1, (f.dur - t) / 0.6));
+  // 盤面を暗く（翼と光が映えるように）
+  const dark = Math.min(1, t / 0.4) * fade * (t > 2.9 && t < 3.3 ? 0.4 : 1);
+  const B = f.bounds;   // 暗くする・白く光るのは盤面の中だけ（ライフの帯・サイコロのボタンにかけると押したことになる）
+  g.save();
+  g.fillStyle = `rgba(4,10,30,${0.5 * dark})`; g.fillRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
+  g.beginPath(); g.rect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0); g.clip();   // 翼・光線も盤面の中だけ
+  // 咆哮の間は盤面（マス目と演出）を揺らす。ライフの帯のボタンは揺らさない（押したと間違えないよう）
+  const roar = t > 0.75 && t < 2.1;
+  shakeBoard(roar || (t > 2.9 && t < 3.3) ? (roar ? 10 : 16) : 0);
+  g.translate(f.cx, f.cy);
+  if (f.flip) g.rotate(Math.PI);   // 前（相手側）= -y
+  g.globalCompositeOperation = "lighter";
+  // 稲妻（最初と、光を溜める間）
+  for (const b of f.bolts) {
+    const t0 = b.late ? 2.1 + b.t : b.t, tt = t - t0;
+    if (tt < 0 || tt > 0.18) continue;
+    const a = 1 - tt / 0.18, r0 = S * 0.5, r1 = S * (0.5 + b.len);
+    drBolt(g, Math.cos(b.a) * r0, Math.sin(b.a) * r0, Math.cos(b.a) * r1, Math.sin(b.a) * r1, b.seed + Math.floor(tt * 40), Math.max(1.5, S * 0.012), a);
+  }
+  // 翼: 0.55 秒から開き、咆哮の間はゆっくり羽ばたく
+  if (t > 0.55) {
+    const open = 1 - Math.pow(1 - Math.min(1, (t - 0.55) / 0.75), 3);
+    const flap = Math.sin((t - 0.55) * 4.5) * Math.min(1, (t - 0.55) / 0.5);
+    const a = fade;
+    drWing(g, 1, S, open, flap, a);
+    drWing(g, -1, S, open, flap, a);
+    // カードの周りの青白い光
+    const grd = g.createRadialGradient(0, 0, S * 0.2, 0, 0, S * 1.1);
+    grd.addColorStop(0, `rgba(${DR_ICE},${0.35 * a})`); grd.addColorStop(1, `rgba(${DR_BLUE},0)`);
+    g.fillStyle = grd; g.beginPath(); g.arc(0, 0, S * 1.1, 0, 7); g.fill();
+  }
+  // 咆哮の衝撃波（3 つの輪）
+  for (const st of [0.8, 1.2, 1.6]) {
+    const tt = t - st;
+    if (tt < 0 || tt > 0.9) continue;
+    const r = S * (0.6 + tt * 3.2), a = (1 - tt / 0.9) * 0.8;
+    g.strokeStyle = `rgba(${DR_ICE},${a})`; g.lineWidth = S * (0.06 * (1 - tt / 0.9) + 0.01);
+    g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
+  }
+  // 光の玉（2.1〜2.9 秒で溜まり、光線の間は根元で光る）
+  const by = -S * 0.95;   // カードの前
+  if (t > 2.1) {
+    const k = Math.min(1, (t - 2.1) / 0.8), rr = S * (0.08 + 0.3 * k) * (t > 2.9 ? 1.2 : 1) * (0.92 + 0.08 * Math.sin(t * 40));
+    if (t < 2.9) for (const m of f.motes) {   // 周りから吸い込まれる光の粒
+      const u = ((t - 2.1 + m.d) % 0.5) / 0.5, rad = S * m.r * (1 - u);
+      g.fillStyle = `rgba(${DR_ICE},${0.9 * u})`;
+      g.beginPath(); g.arc(Math.cos(m.a) * rad, by + Math.sin(m.a) * rad, m.s * (0.5 + u), 0, 7); g.fill();
+    }
+    const a = fade;
+    const grd = g.createRadialGradient(0, by, 0, 0, by, rr * 2.6);
+    grd.addColorStop(0, `rgba(${DR_WHITE},${a})`); grd.addColorStop(0.35, `rgba(${DR_ICE},${0.8 * a})`); grd.addColorStop(1, `rgba(${DR_BLUE},0)`);
+    g.fillStyle = grd; g.beginPath(); g.arc(0, by, rr * 2.6, 0, 7); g.fill();
+  }
+  // 光線（2.9 秒〜、相手側の端まで）
+  if (t > 2.9) {
+    const tt = t - 2.9, grow = Math.min(1, tt / 0.12), a = fade * (0.85 + 0.15 * Math.sin(t * 60));
+    const len = (f.reach + S * 0.5) * grow, bw = S * 0.42 * (1 + 0.25 * Math.exp(-tt * 6));
+    for (const [w, col, al] of [[bw * 2.2, DR_BLUE, 0.25], [bw, DR_ICE, 0.6], [bw * 0.4, DR_WHITE, 1]]) {
+      const grd = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+      grd.addColorStop(0, `rgba(${col},0)`); grd.addColorStop(0.5, `rgba(${col},${al * a})`); grd.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = grd; g.fillRect(-w / 2, by - len, w, len);
+    }
+    // 先の当たった所の光
+    if (grow >= 1) {
+      const ey = by - len, er = S * (0.6 + 0.2 * Math.sin(t * 30));
+      const grd = g.createRadialGradient(0, ey, 0, 0, ey, er);
+      grd.addColorStop(0, `rgba(${DR_WHITE},${a})`); grd.addColorStop(1, `rgba(${DR_BLUE},0)`);
+      g.fillStyle = grd; g.beginPath(); g.arc(0, ey, er, 0, 7); g.fill();
+    }
+  }
+  g.restore();
+  // 撃った瞬間に画面全体が白く光る
+  if (t > 2.9 && t < 3.25) {
+    g.fillStyle = `rgba(230,245,255,${0.65 * (1 - (t - 2.9) / 0.35)})`; g.fillRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
+  }
+}
+function grave(ev) {
+  const L = gridLayout();
+  if (ev.cell === null || ev.cell === undefined || ev.cell >= L.cols * L.rows) return;
+  const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+  const cx = L.x0 + (c + 0.5) * L.cw, cy = L.y0 + (r + 0.5) * L.ch, S = L.cw;
+  const flip = r < L.rows / 2;          // 上側のプレイヤーの墓地: 「昇る」向き・文字をそちらから見た向きに
+  const souls = Array.from({ length: 9 }, (_, i) => ({
+    x: (Math.random() - 0.5) * S * 0.7, d: 0.1 + i * 0.13 + Math.random() * 0.1,
+    v: S * (0.9 + Math.random() * 0.7), r: S * (0.07 + Math.random() * 0.06), w: 2 + Math.random() * 3, ph: Math.random() * 6,
+  }));
+  const flames = Array.from({ length: 28 }, (_, i) => ({ u: i / 28, ph: Math.random() * 6, h: 0.5 + Math.random() * 0.7 }));
+  fxList.push({ grave: true, t0: performance.now(), cx, cy, S, w: L.cw, h: L.ch, flip, souls, flames });
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+function drawGrave(g, f, t) {
+  const { cx, cy, S, w, h } = f, up = f.flip ? 1 : -1;   // up: そのプレイヤーから見て向こう側（昇っていく方）
+  const fadeIn = Math.min(1, t / 0.25), fadeOut = Math.max(0, 1 - (t - 1.7) / 0.6), a = fadeIn * fadeOut;
+  g.save();
+  // マスが暗い紫に沈む
+  const rg = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.9);
+  rg.addColorStop(0, `rgba(40,0,60,${0.75 * a})`); rg.addColorStop(0.7, `rgba(76,29,149,${0.45 * a})`); rg.addColorStop(1, "rgba(76,29,149,0)");
+  g.fillStyle = rg; g.fillRect(cx - S, cy - S, 2 * S, 2 * S);
+  // 縁に灯る紫の炎（揺らめく舌）
+  const per = 2 * (w + h);
+  for (const fl of f.flames) {
+    let p = fl.u * per, x, y, nx, ny;
+    if (p < w) { x = cx - w / 2 + p; y = cy - h / 2; nx = 0; ny = -1; }
+    else if ((p -= w) < h) { x = cx + w / 2; y = cy - h / 2 + p; nx = 1; ny = 0; }
+    else if ((p -= h) < w) { x = cx + w / 2 - p; y = cy + h / 2; nx = 0; ny = 1; }
+    else { p -= w; x = cx - w / 2; y = cy + h / 2 - p; nx = -1; ny = 0; }
+    const L = S * 0.16 * fl.h * (0.7 + 0.3 * Math.sin(t * 14 + fl.ph)) * a;
+    const gr = g.createLinearGradient(x, y, x + nx * L, y + ny * L);
+    gr.addColorStop(0, `rgba(192,132,252,${0.95 * a})`); gr.addColorStop(1, "rgba(126,34,206,0)");
+    g.fillStyle = gr; g.beginPath();
+    g.moveTo(x - ny * S * 0.04, y + nx * S * 0.04); g.lineTo(x + nx * L, y + ny * L); g.lineTo(x + ny * S * 0.04, y - nx * S * 0.04); g.fill();
+  }
+  // 魂（尾を引いて、ゆらゆらと昇る）
+  for (const s of f.souls) {
+    const tt = t - s.d;
+    if (tt <= 0 || tt > 1.6) continue;
+    const k = tt / 1.6, sa = Math.min(1, tt / 0.2) * (1 - k);
+    const sx = cx + s.x + Math.sin(tt * 5 + s.ph) * S * 0.08, sy = cy + up * s.v * tt;
+    const tail = g.createLinearGradient(sx, sy, sx, sy - up * s.r * 5);
+    tail.addColorStop(0, `rgba(233,213,255,${0.7 * sa})`); tail.addColorStop(1, "rgba(167,139,250,0)");
+    g.fillStyle = tail; g.beginPath();
+    g.moveTo(sx - s.r, sy); g.quadraticCurveTo(sx + Math.sin(tt * 7 + s.ph) * s.r, sy - up * s.r * 3, sx, sy - up * s.r * 5);
+    g.quadraticCurveTo(sx - Math.sin(tt * 7 + s.ph) * s.r, sy - up * s.r * 3, sx + s.r, sy); g.fill();
+    const hg = g.createRadialGradient(sx, sy, 0, sx, sy, s.r * 1.6);
+    hg.addColorStop(0, `rgba(255,255,255,${sa})`); hg.addColorStop(0.5, `rgba(216,180,254,${0.8 * sa})`); hg.addColorStop(1, "rgba(168,85,247,0)");
+    g.fillStyle = hg; g.beginPath(); g.arc(sx, sy, s.r * 1.6, 0, 7); g.fill();
+  }
+  g.restore();
+  // 「墓地へ」（そのプレイヤーから読める向きで、マスの向こう側）
+  if (t > 0.3) {
+    const k = Math.min(1, (t - 0.3) / 0.3), fs = Math.max(26, S * 0.36);
+    g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
+    g.globalAlpha = k * fadeOut; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Hiragino Sans", serif`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const y = -h * 0.5 - fs * 0.75 - (1 - k) * S * 0.2;
+    g.lineWidth = fs * 0.2; g.lineJoin = "round"; g.strokeStyle = "rgba(20,0,30,.92)"; g.strokeText("墓地へ", 0, y);
+    g.shadowColor = "#a855f7"; g.shadowBlur = fs * 0.5; g.fillStyle = "#e9d5ff"; g.fillText("墓地へ", 0, y);
+    g.restore();
+  }
+}
+// 融合召喚の前ぶれ: マスに紫の渦が巻き、2つの光（橙と青）が回りながら吸い込まれて混ざり、白く弾ける
+const FUSION_T = 1.1;   // 2つの光が混ざる時刻（engine の pre、audio.make_fusion_sound の和音と同じ）
+function fusionPre(ev) {
+  const L = gridLayout();
+  if (ev.cell === null || ev.cell === undefined || ev.cell >= L.cols * L.rows) return;
+  const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+  const cx = L.x0 + (c + 0.5) * L.cw, cy = L.y0 + (r + 0.5) * L.ch, S = L.cw;
+  const bits = Array.from({ length: 60 }, () => ({ a: Math.random() * Math.PI * 2, r: 0.4 + Math.random() * 0.9, sp: 2 + Math.random() * 3, s: 1 + Math.random() * 2.5 }));
+  const burst = Array.from({ length: 40 }, () => ({ a: Math.random() * Math.PI * 2, v: S * (1.2 + Math.random() * 2.2), life: 0.5 + Math.random() * 0.5 }));
+  fxList.push({ fusion: true, t0: performance.now(), cx, cy, S, flip: r < L.rows / 2, bits, burst });
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+function drawFusion(g, f, t) {
+  const { cx, cy, S } = f, TM = FUSION_T;
+  const a = Math.min(1, t / 0.2) * Math.max(0, 1 - Math.max(0, t - TM) / 0.4);   // 弾けたら渦は消えていく
+  const k = Math.min(1, t / TM), rot = t * (4 + 10 * k);   // だんだん速く回る
+  g.save();
+  const R = S * (0.75 + 0.15 * Math.sin(t * 6));
+  const bg = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.2);
+  bg.addColorStop(0, `rgba(20,0,40,${0.85 * a})`); bg.addColorStop(0.6, `rgba(88,28,135,${0.55 * a})`); bg.addColorStop(1, "rgba(88,28,135,0)");
+  g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R * 1.2, 0, 7); g.fill();
+  g.lineCap = "round";
+  for (let arm = 0; arm < 4; arm++) {   // 渦の腕（4本の螺旋）
+    g.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40, rr = R * (0.08 + 0.95 * u), th = rot + arm * Math.PI / 2 + u * 5.5;
+      const x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.strokeStyle = `rgba(${arm % 2 ? "192,132,252" : "232,121,249"},${0.75 * a})`; g.lineWidth = Math.max(2, S * 0.035); g.stroke();
+  }
+  for (const b of f.bits) {   // 吸い込まれる粒
+    const rr = R * (b.r * (1 - ((t * b.sp * 0.35 + b.r) % 1))), th = b.a + rot * 1.3 + (1 - rr / R) * 3;
+    g.fillStyle = `rgba(245,208,254,${0.8 * a})`; g.beginPath(); g.arc(cx + Math.cos(th) * rr, cy + Math.sin(th) * rr, b.s, 0, 7); g.fill();
+  }
+  if (t < TM) {   // 2つの光: 向かい合って回りながら中心へ
+    const rr = S * 0.62 * (1 - k * k);
+    for (const [ph, col] of [[0, "251,146,60"], [Math.PI, "96,165,250"]]) {
+      const th = rot * 1.2 + ph, x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr, rad = S * (0.16 + 0.06 * k);
+      for (let j = 1; j <= 5; j++) {
+        const th2 = th - j * 0.18, r2 = rr * (1 + j * 0.03);
+        g.fillStyle = `rgba(${col},${0.25 * (1 - j / 6) * a})`; g.beginPath(); g.arc(cx + Math.cos(th2) * r2, cy + Math.sin(th2) * r2, rad * (1 - j * 0.12), 0, 7); g.fill();
+      }
+      const og = g.createRadialGradient(x, y, 0, x, y, rad);
+      og.addColorStop(0, `rgba(255,255,255,${a})`); og.addColorStop(0.45, `rgba(${col},${a})`); og.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = og; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+    }
+  } else {   // 混ざって弾ける: 白い閃光・広がる輪・2色の火花
+    const tt = t - TM, fl = Math.max(0, 1 - tt / 0.45);
+    const wg = g.createRadialGradient(cx, cy, 0, cx, cy, S * (0.3 + tt * 2));
+    wg.addColorStop(0, `rgba(255,255,255,${fl})`); wg.addColorStop(0.5, `rgba(233,213,255,${0.8 * fl})`); wg.addColorStop(1, "rgba(168,85,247,0)");
+    g.fillStyle = wg; g.beginPath(); g.arc(cx, cy, S * (0.3 + tt * 2), 0, 7); g.fill();
+    g.strokeStyle = `rgba(126,34,206,${Math.max(0, 1 - tt / 0.7)})`; g.lineWidth = Math.max(3, S * 0.06);
+    g.beginPath(); g.arc(cx, cy, S * (0.2 + tt * 2.4), 0, 7); g.stroke();
+    for (const p of f.burst) {
+      if (tt > p.life) continue;
+      const q = tt / p.life, x = cx + Math.cos(p.a) * p.v * tt, y = cy + Math.sin(p.a) * p.v * tt;
+      g.fillStyle = `rgba(${p.a > Math.PI ? "251,146,60" : "96,165,250"},${1 - q})`; g.beginPath(); g.arc(x, y, 2 + 3 * (1 - q), 0, 7); g.fill();
+    }
+  }
+  g.restore();
+  if (t > 0.2 && t < TM + 0.15) {   // 「融合！」（弾けたら召喚の名前に入れ替わる）
+    const kk = Math.min(1, (t - 0.2) / 0.25) * Math.max(0, 1 - Math.max(0, t - TM) / 0.15), fs = Math.max(26, S * 0.38);
+    g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
+    g.globalAlpha = kk; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Hiragino Sans", serif`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const y = -S * 0.95;
+    g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(30,0,50,.92)"; g.strokeText("融合！", 0, y);
+    g.shadowColor = "#a855f7"; g.shadowBlur = fs * 0.5; g.fillStyle = "#f5d0fe"; g.fillText("融合！", 0, y);
+    g.restore();
+  }
+}
+// 儀式召喚の前ぶれ: マスに青い儀式の魔法陣（二重の輪・ルーン文字・五芒星）が描かれ、星の頂点に青い炎が順に灯って
+// 光の柱が立つ。柱の光が中心へ集まり、青く弾ける
+const RITUAL_T = 1.1;   // 光が集まって弾ける時刻（engine の pre、audio.make_ritual_sound の「ドーン」と同じ）
+function ritualPre(ev) {
+  const L = gridLayout();
+  if (ev.cell === null || ev.cell === undefined || ev.cell >= L.cols * L.rows) return;
+  const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+  const cx = L.x0 + (c + 0.5) * L.cw, cy = L.y0 + (r + 0.5) * L.ch, S = L.cw;
+  // ルーン文字: 小さな枠の中の 2〜3 本の線（毎回でたらめに作る）
+  const runes = Array.from({ length: 14 }, () => Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () =>
+    [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]));
+  const burst = Array.from({ length: 36 }, () => ({ a: Math.random() * Math.PI * 2, v: S * (1.0 + Math.random() * 2.0), life: 0.45 + Math.random() * 0.45 }));
+  fxList.push({ ritual: true, t0: performance.now(), cx, cy, S, flip: r < L.rows / 2, runes, burst });
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+function drawRitual(g, f, t) {
+  const { cx, cy, S } = f, TM = RITUAL_T, up = f.flip ? 1 : -1;   // up: そのプレイヤーから見て向こう側（柱が伸びる方）
+  const a = Math.min(1, t / 0.15) * Math.max(0, 1 - Math.max(0, t - TM) / 0.45);   // 弾けたら魔法陣は消えていく
+  const R = S * 0.7, R2 = R * 0.8, rot = -t * 0.5, p = Math.min(1, t / 0.45);   // p: 輪が描かれていく割合
+  g.save();
+  // マスが深い青に沈む
+  const bg = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.35);
+  bg.addColorStop(0, `rgba(8,20,60,${0.8 * a})`); bg.addColorStop(0.65, `rgba(30,58,138,${0.5 * a})`); bg.addColorStop(1, "rgba(30,58,138,0)");
+  g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, 7); g.fill();
+  // 二重の輪（外は時計回り、内は反対回りに描かれる）・ルーン文字・五芒星。ゆっくり回る
+  g.save(); g.translate(cx, cy); g.rotate(rot);
+  g.globalAlpha = a; g.strokeStyle = "#1d4ed8"; g.shadowColor = "#0ea5e9"; g.shadowBlur = S * 0.12; g.lineCap = "round"; g.lineJoin = "round";
+  g.lineWidth = Math.max(3, S * 0.035);
+  g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); g.stroke();
+  g.lineWidth = Math.max(2, S * 0.022);
+  g.beginPath(); g.arc(0, 0, R2, -Math.PI / 2, -Math.PI / 2 - p * Math.PI * 2, true); g.stroke();
+  const rs = (R - R2) * 0.85, n = f.runes.length;   // 輪の間のルーン文字（輪が描かれた所から現れる）
+  g.strokeStyle = "#0c4a6e"; g.lineWidth = Math.max(1.5, S * 0.014); g.shadowBlur = S * 0.05;
+  f.runes.forEach((ru, i) => {
+    if (i / n > p) return;
+    const th = -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2, rm = (R + R2) / 2;
+    g.save(); g.translate(Math.cos(th) * rm, Math.sin(th) * rm); g.rotate(th + Math.PI / 2);
+    g.beginPath(); for (const [x1, y1, x2, y2] of ru) { g.moveTo(x1 * rs, y1 * rs); g.lineTo(x2 * rs, y2 * rs); } g.stroke();
+    g.restore();
+  });
+  const V = k => { const th = -Math.PI / 2 + (k * 2 % 5) * Math.PI * 2 / 5; return [Math.cos(th) * R2, Math.sin(th) * R2]; };   // 一筆書きの順
+  const q = Math.max(0, Math.min(1, (t - 0.2) / 0.4)) * 5;
+  if (q > 0) {
+    g.strokeStyle = "#1e40af"; g.lineWidth = Math.max(2, S * 0.026); g.shadowBlur = S * 0.1;
+    g.beginPath(); g.moveTo(...V(0));
+    for (let k = 1; k <= Math.ceil(q); k++) {
+      const [x0, y0] = V(k - 1), [x1, y1] = V(k), u = Math.min(1, q - (k - 1));
+      g.lineTo(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u);
+    }
+    g.stroke();
+  }
+  g.restore();
+  // 星の頂点に青い炎が順に灯り、そのプレイヤーから見て向こう側へ光の柱が伸びる。最後は光が中心へ集まる
+  const gather = Math.max(0, Math.min(1, (t - 0.8) / (TM - 0.8)));
+  for (let k = 0; k < 5; k++) {
+    const tl = 0.4 + k * 0.09;
+    if (t < tl) continue;
+    const th = -Math.PI / 2 + k * Math.PI * 2 / 5 + rot, x = cx + Math.cos(th) * R2, y = cy + Math.sin(th) * R2;
+    const on = Math.min(1, (t - tl) / 0.12) * a, fz = S * 0.085 * (0.85 + 0.15 * Math.sin(t * 23 + k * 2));
+    const pl = S * 0.9 * Math.min(1, (t - tl) / 0.25) * (1 - gather);   // 光の柱
+    if (pl > 1) {
+      const pg = g.createLinearGradient(x, y, x, y + up * pl);
+      pg.addColorStop(0, `rgba(29,78,216,${0.7 * on})`); pg.addColorStop(1, "rgba(14,165,233,0)");
+      g.fillStyle = pg; g.fillRect(x - S * 0.06, Math.min(y, y + up * pl), S * 0.12, pl);
+    }
+    if (gather > 0) {   // 柱の光が中心へ流れ込む
+      g.strokeStyle = `rgba(14,116,144,${0.8 * gather * a})`; g.lineWidth = S * 0.03 * (1 + gather); g.lineCap = "round";
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (cx - x) * gather, y + (cy - y) * gather); g.stroke();
+    }
+    g.fillStyle = `rgba(23,37,84,${on})`; g.beginPath(); g.arc(x, y, fz * 0.6, 0, 7); g.fill();   // 燭台
+    const fg = g.createRadialGradient(x, y, 0, x, y + up * fz * 0.5, fz * 1.8);   // 炎（向こう側へ揺れる涙形）
+    fg.addColorStop(0, `rgba(224,242,254,${on})`); fg.addColorStop(0.35, `rgba(14,165,233,${on})`); fg.addColorStop(1, `rgba(30,58,138,${0.4 * on})`);
+    const sw = Math.sin(t * 17 + k) * fz * 0.25;
+    g.fillStyle = fg; g.beginPath(); g.moveTo(x - fz * 0.5, y);
+    g.quadraticCurveTo(x - fz * 0.5, y + up * fz, x + sw, y + up * fz * 1.8);
+    g.quadraticCurveTo(x + fz * 0.5, y + up * fz, x + fz * 0.5, y);
+    g.arc(x, y, fz * 0.5, 0, Math.PI, up > 0); g.fill();
+  }
+  if (t < TM && gather > 0) {   // 中心に集まる光の玉
+    const rad = S * (0.06 + 0.2 * gather), og = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    og.addColorStop(0, `rgba(224,242,254,${a})`); og.addColorStop(0.4, `rgba(14,165,233,${a})`); og.addColorStop(1, "rgba(30,64,175,0)");
+    g.fillStyle = og; g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.fill();
+  }
+  if (t >= TM) {   // 弾ける: 青い閃光・広がる輪・青い破片
+    const tt = t - TM, fl = Math.max(0, 1 - tt / 0.45);
+    const wg = g.createRadialGradient(cx, cy, 0, cx, cy, S * (0.3 + tt * 2));
+    wg.addColorStop(0, `rgba(186,230,253,${fl})`); wg.addColorStop(0.5, `rgba(14,165,233,${0.7 * fl})`); wg.addColorStop(1, "rgba(30,64,175,0)");
+    g.fillStyle = wg; g.beginPath(); g.arc(cx, cy, S * (0.3 + tt * 2), 0, 7); g.fill();
+    g.strokeStyle = `rgba(30,64,175,${Math.max(0, 1 - tt / 0.7)})`; g.lineWidth = Math.max(3, S * 0.06);
+    g.beginPath(); g.arc(cx, cy, S * (0.2 + tt * 2.4), 0, 7); g.stroke();
+    g.lineCap = "round";
+    for (const b of f.burst) {
+      if (tt > b.life) continue;
+      const k = tt / b.life, d = b.v * tt, x = cx + Math.cos(b.a) * d, y = cy + Math.sin(b.a) * d;
+      g.strokeStyle = `rgba(${b.a > Math.PI ? "14,116,144" : "30,64,175"},${1 - k})`; g.lineWidth = 2 + 3 * (1 - k);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(b.a) * S * 0.12, y - Math.sin(b.a) * S * 0.12); g.stroke();
+    }
+  }
+  g.restore();
+  if (t > 0.2 && t < TM + 0.15) {   // 「儀式！」（弾けたら召喚の名前に入れ替わる）
+    const kk = Math.min(1, (t - 0.2) / 0.25) * Math.max(0, 1 - Math.max(0, t - TM) / 0.15), fs = Math.max(26, S * 0.38);
+    g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
+    g.globalAlpha = kk; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Hiragino Sans", serif`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const y = -S * 0.95;
+    g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(5,15,45,.92)"; g.strokeText("儀式！", 0, y);
+    g.shadowColor = "#0ea5e9"; g.shadowBlur = fs * 0.5; g.fillStyle = "#cffafe"; g.fillText("儀式！", 0, y);
+    g.restore();
+  }
+}
+// 剣を1本描く（原点が剣の真ん中、切っ先が -y）。白い盤面でも見えるよう濃い鋼色の刃・赤い鍔と柄頭・赤い光
+function drawSword(g, L, S) {
+  const gy = L * 0.2, bw = L * 0.1;   // gy: 鍔の位置、bw: 刃の幅
+  g.shadowColor = "#dc2626"; g.shadowBlur = S * 0.18;
+  const bg = g.createLinearGradient(-bw / 2, 0, bw / 2, 0);   // 刃（真ん中に稜線のある鋼）
+  bg.addColorStop(0, "#0f172a"); bg.addColorStop(0.45, "#475569"); bg.addColorStop(0.55, "#1e293b"); bg.addColorStop(1, "#020617");
+  g.fillStyle = bg; g.strokeStyle = "#b91c1c"; g.lineWidth = Math.max(2.5, L * 0.016);   // 縁は赤で太く（形がはっきり見えるよう）
+  g.beginPath(); g.moveTo(-bw / 2, gy); g.lineTo(-bw / 2, -L * 0.36); g.lineTo(0, -L * 0.5); g.lineTo(bw / 2, -L * 0.36); g.lineTo(bw / 2, gy); g.closePath();
+  g.fill(); g.stroke();
+  g.shadowBlur = 0; g.strokeStyle = "#7f1d1d"; g.lineWidth = Math.max(2, bw * 0.22);   // 樋（刃の真ん中の溝）
+  g.beginPath(); g.moveTo(0, gy - L * 0.03); g.lineTo(0, -L * 0.32); g.stroke();
+  g.shadowColor = "#dc2626"; g.shadowBlur = S * 0.1;
+  g.fillStyle = "#991b1b"; g.strokeStyle = "#450a0a"; g.lineWidth = Math.max(1.5, L * 0.008);   // 鍔（両端が少し反る）
+  g.beginPath(); g.moveTo(-L * 0.2, gy - L * 0.04); g.quadraticCurveTo(0, gy, L * 0.2, gy - L * 0.04);
+  g.lineTo(L * 0.2, gy + L * 0.015); g.quadraticCurveTo(0, gy + L * 0.065, -L * 0.2, gy + L * 0.015); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "#3f1d0b"; g.fillRect(-L * 0.035, gy + L * 0.04, L * 0.07, L * 0.18);   // 柄（巻いた革）
+  g.strokeStyle = "#b45309"; g.lineWidth = Math.max(1, L * 0.006);
+  for (let j = 1; j < 6; j++) { const y = gy + L * 0.04 + j * L * 0.03; g.beginPath(); g.moveTo(-L * 0.035, y - L * 0.012); g.lineTo(L * 0.035, y + L * 0.012); g.stroke(); }
+  g.fillStyle = "#b91c1c"; g.strokeStyle = "#450a0a";   // 柄頭
+  g.beginPath(); g.arc(0, gy + L * 0.27, L * 0.055, 0, 7); g.fill(); g.stroke();
+}
+// 表示形式の絵（召喚の演出に重ねる。通常・効果・融合・儀式のどれでも）:
+// 攻撃表示 = X の斬撃、相手の側（持ち主から見てマスの向こう側）へ突き出して交差する2本の剣と剣圧、赤い縁
+// 守備表示 = カードを覆う青い六角形の盾（縁が描かれ、中に蜂の巣の格子、つやが流れる）
+function drawPos(g, f, t) {
+  const S = f.size, H = f.ch, out = Math.max(0, 1 - (t - 1.9) / 0.6);
+  g.save(); g.translate(f.cx, f.cy); if (f.flip) g.rotate(Math.PI);   // 持ち主から見た向き: -y が相手の側
+  g.lineJoin = "round"; g.lineCap = "round";
+  if (f.pos === "attack") {
+    const aa = Math.max(0, Math.min(1, (t - 0.25) / 0.2)) * out;   // 赤く燃える縁
+    if (aa > 0) {
+      g.shadowBlur = S * 0.2; g.shadowColor = "#f97316"; g.strokeStyle = `rgba(220,38,38,${aa * (0.7 + 0.3 * Math.sin(t * 18))})`;
+      g.lineWidth = Math.max(3, S * 0.045); g.beginPath(); g.roundRect(-S * 0.46, -H * 0.46, S * 0.92, H * 0.92, S * 0.06); g.stroke();
+    }
+    const xa = Math.max(0, 1 - (t - 0.5) / 0.4);   // X の斬撃（2本、少しずらして走る）。剣が出たら消える
+    for (const [d, s] of [[0.08, 1], [0.18, -1]]) {
+      const u = Math.max(0, Math.min(1, (t - d) / 0.1));
+      if (u <= 0 || xa <= 0) continue;
+      const x0 = -s * S * 0.55, y0 = H * 0.5, x1 = s * S * 0.55, y1 = -H * 0.5;
+      const xe = x0 + (x1 - x0) * u, ye = y0 + (y1 - y0) * u, nl = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / nl, ny = (x1 - x0) / nl, w = S * 0.07;
+      g.globalAlpha = xa; g.fillStyle = "#b91c1c"; g.shadowColor = "#f97316"; g.shadowBlur = S * 0.15;
+      g.beginPath(); g.moveTo(x0, y0);   // 刃の形（真ん中が太い細長い三日月）
+      g.quadraticCurveTo((x0 + xe) / 2 + nx * w, (y0 + ye) / 2 + ny * w, xe, ye);
+      g.quadraticCurveTo((x0 + xe) / 2 - nx * w * 0.3, (y0 + ye) / 2 - ny * w * 0.3, x0, y0);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // 2本の剣: 持ち主の側から相手の側へ突き出して、カードの上で交差する（切っ先が相手の側）
+    const sp = Math.max(0, Math.min(1, (t - 0.15) / 0.3)), se = 1 - (1 - sp) ** 3;
+    const sa = Math.min(1, sp * 3) * out, SL = H * 1.3;   // SL: 剣の長さ（切っ先〜柄頭）。カードの外の白い所に刃が出るよう大きく
+    if (sa > 0) {
+      for (const s of [-1, 1]) {
+        g.save(); g.rotate(s * 0.55); g.translate(0, SL * 0.1 + (1 - se) * SL * 0.6);   // 刃の根元寄りがマスの中心で交わる
+        g.globalAlpha = sa;
+        drawSword(g, SL, S);
+        g.restore();
+      }
+      const ct = t - 0.45;   // 交差した瞬間の火花（交点が光る）
+      if (ct > 0 && ct < 0.4) {
+        const k = 1 - ct / 0.4, R = S * (0.15 + ct * 0.8), cyx = 0;
+        g.globalAlpha = k; g.fillStyle = "#dc2626"; g.shadowColor = "#f97316"; g.shadowBlur = S * 0.2; g.beginPath();
+        for (let j = 0; j < 16; j++) { const th = j * Math.PI / 8, rr = j % 2 ? R * 0.35 : R; g.lineTo(rr * Math.cos(th), cyx + rr * Math.sin(th)); }
+        g.closePath(); g.fill();
+      }
+      const wt = t - 0.42;   // 剣圧: 三日月形の斬撃が相手の側へ飛ぶ
+      if (wt > 0 && wt < 0.55) {
+        const k = wt / 0.55, y = -H * 0.6 - k * S * 1.3, hw = S * (0.5 + 0.3 * k);
+        g.globalAlpha = 1 - k; g.fillStyle = "#b91c1c"; g.shadowColor = "#ea580c"; g.shadowBlur = S * 0.15;
+        g.beginPath(); g.moveTo(-hw, y + S * 0.18); g.quadraticCurveTo(0, y - S * 0.32, hw, y + S * 0.18);
+        g.quadraticCurveTo(0, y - S * 0.12, -hw, y + S * 0.18); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+  } else if (f.pos === "defense") {
+    const Rh = S * 0.68;
+    const hex = (r, x = 0, y = 0) => {
+      g.beginPath();
+      for (let k = 0; k < 6; k++) { const th = -Math.PI / 2 + k * Math.PI / 3; k ? g.lineTo(x + r * Math.cos(th), y + r * Math.sin(th)) : g.moveTo(x + r * Math.cos(th), y + r * Math.sin(th)); }
+      g.closePath();
+    };
+    const fa = Math.max(0, Math.min(1, (t - 0.35) / 0.2)) * out;   // 中の格子
+    if (fa > 0) {
+      g.save(); hex(Rh); g.clip();
+      g.fillStyle = `rgba(29,78,216,${0.22 * fa})`; g.fillRect(-Rh, -Rh, 2 * Rh, 2 * Rh);
+      const r = Rh / 3.2, dx = Math.sqrt(3) * r;
+      g.strokeStyle = `rgba(30,64,175,${0.6 * fa})`; g.lineWidth = Math.max(1.5, S * 0.014);
+      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { hex(r * 0.9, i * dx + (j & 1 ? dx / 2 : 0), j * 1.5 * r); g.stroke(); }
+      const sw = (t - 0.5) / 0.7;   // つやの帯（盾の上を横切る）
+      if (sw > 0 && sw < 1) {
+        const gx = -Rh * 1.3 + sw * Rh * 2.6, gr = g.createLinearGradient(gx - Rh * 0.35, 0, gx + Rh * 0.35, 0);
+        gr.addColorStop(0, "rgba(14,165,233,0)"); gr.addColorStop(0.5, `rgba(14,165,233,${0.5 * fa})`); gr.addColorStop(1, "rgba(14,165,233,0)");
+        g.fillStyle = gr; g.fillRect(-Rh, -Rh, 2 * Rh, 2 * Rh);
+      }
+      g.restore();
+    }
+    const b = Math.max(0, Math.min(1, (t - 0.1) / 0.3)) * 6;   // 外の縁（6辺を順に描く）
+    if (b > 0) {
+      const V = k => { const th = -Math.PI / 2 + (k % 6) * Math.PI / 3; return [Rh * Math.cos(th), Rh * Math.sin(th)]; };
+      g.globalAlpha = out; g.strokeStyle = "#1d4ed8"; g.shadowColor = "#60a5fa"; g.shadowBlur = S * 0.15; g.lineWidth = Math.max(3, S * 0.05);
+      g.beginPath(); g.moveTo(...V(0));
+      for (let k = 1; k <= Math.ceil(b); k++) {
+        const [x0, y0] = V(k - 1), [x1, y1] = V(k), u = Math.min(1, b - (k - 1));
+        g.lineTo(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u);
+      }
+      if (b >= 6) g.closePath();
+      g.stroke();
+      if (b >= 6) for (let k = 0; k < 6; k++) { const [x, y] = V(k); g.fillStyle = "#1e3a8a"; g.beginPath(); g.arc(x, y, S * 0.035 + 2, 0, 7); g.fill(); }   // 角の鋲
+    }
+    const tt = t - 0.4;   // 盾が張った瞬間の波紋
+    if (tt > 0 && tt < 0.5) {
+      g.globalAlpha = 1 - tt / 0.5; g.strokeStyle = "#2563eb"; g.shadowBlur = 0; g.lineWidth = Math.max(2, S * 0.03);
+      hex(Rh * (1 + tt * 0.8)); g.stroke();
+    }
+  }
+  g.restore();
+}
+// ドロー: デッキの上から光るカードが浮かび、持ち主の手元（帯の外側）へ飛んでいく。「ドロー！」
+function drawCard(ev) {
+  const L = gridLayout();
+  if (ev.cell === null || ev.cell === undefined || ev.cell >= L.cols * L.rows) return;
+  const r = Math.floor(ev.cell / L.cols), c = ev.cell % L.cols;
+  const cx = L.x0 + (c + 0.5) * L.cw, cy = L.y0 + (r + 0.5) * L.ch, S = L.cw;
+  const flip = r < L.rows / 2, toward = flip ? -1 : 1;   // toward: 持ち主の手元の向き（画面の上 = -1）
+  const ty = flip ? -S * 0.6 : L.H + S * 0.6;            // 画面の外（手元）まで
+  const tx = cx - (L.W / 2 - cx) * 0.15;
+  const sparks = Array.from({ length: 26 }, () => ({ a: Math.random() * Math.PI * 2, v: S * (0.8 + Math.random() * 1.6), life: 0.4 + Math.random() * 0.4 }));
+  fxList.push({ draw: true, t0: performance.now(), cx, cy, S, tx, ty, flip, toward, sparks });
+  document.getElementById("hint").style.opacity = 0;
+  if (fxList.length === 1) requestAnimationFrame(fxFrame);
+}
+function drawDraw(g, f, t) {
+  const { cx, cy, S, tx, ty } = f;
+  const cw = S * 0.58, ch = S * 0.85;
+  const lift = Math.min(1, t / 0.25);                       // 0〜0.25 秒: デッキの上で浮かぶ
+  const fly = Math.max(0, Math.min(1, (t - 0.3) / 0.55));   // 0.3〜0.85 秒: 手元へ
+  const ease = fly * fly * (3 - 2 * fly);
+  const pos = s => [cx + (tx - cx) * s, cy + (ty - cy) * s];
+  g.save();
+  // デッキの上の光（浮かぶ時）
+  if (t < 0.9) {
+    const a = Math.min(1, t / 0.15) * Math.max(0, 1 - t / 0.9), rg = g.createRadialGradient(cx, cy, 0, cx, cy, S * 0.9);
+    rg.addColorStop(0, `rgba(254,240,138,${0.8 * a})`); rg.addColorStop(1, "rgba(250,204,21,0)");
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, S * 0.9, 0, 7); g.fill();
+  }
+  // 火花
+  for (const p of f.sparks) {
+    if (t > p.life) continue;
+    const k = t / p.life, x = cx + Math.cos(p.a) * p.v * t, y = cy + Math.sin(p.a) * p.v * t;
+    g.fillStyle = `rgba(253,224,71,${1 - k})`; g.beginPath(); g.arc(x, y, 2 + 3 * (1 - k), 0, 7); g.fill();
+  }
+  // 残像（飛んでいく軌跡）と本体
+  const steps = fly > 0 ? 6 : 1;
+  for (let i = steps - 1; i >= 0; i--) {
+    const s = Math.max(0, ease - i * 0.07), [x, y] = pos(s);
+    const main = i === 0, a = (main ? 1 : 0.35 * (1 - i / steps)) * Math.max(0, 1 - Math.max(0, t - 0.95) / 0.25);
+    if (a <= 0) continue;
+    const sc = 1 + 0.15 * lift - 0.1 * s;
+    g.save(); g.translate(x, y); g.rotate((f.flip ? -1 : 1) * 0.25 * s); g.scale(sc, sc); g.globalAlpha = a;
+    g.shadowColor = "#facc15"; g.shadowBlur = S * 0.35;
+    const gr = g.createLinearGradient(0, -ch / 2, 0, ch / 2);
+    gr.addColorStop(0, "#fef9c3"); gr.addColorStop(0.5, "#fde047"); gr.addColorStop(1, "#f59e0b");
+    g.fillStyle = gr; g.beginPath(); g.roundRect(-cw / 2, -ch / 2, cw, ch, S * 0.05); g.fill();
+    g.shadowBlur = 0; g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = Math.max(2, S * 0.025);
+    g.beginPath(); g.roundRect(-cw / 2 + S * 0.05, -ch / 2 + S * 0.05, cw - S * 0.1, ch - S * 0.1, S * 0.03); g.stroke();
+    g.restore();
+  }
+  g.restore();
+  // 「ドロー！」（デッキの向こう側）
+  if (t > 0.15) {
+    const k = Math.min(1, (t - 0.15) / 0.25), out = Math.max(0, 1 - (t - 1.2) / 0.4), fs = Math.max(26, S * 0.4);
+    g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
+    g.globalAlpha = k * out; g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    const y = -S * 0.95 - (1 - k) * S * 0.2;
+    g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(40,20,0,.92)"; g.strokeText("ドロー！", 0, y);
+    g.shadowColor = "#f59e0b"; g.shadowBlur = fs * 0.4; g.fillStyle = "#fef08a"; g.fillText("ドロー！", 0, y);
+    g.restore();
+  }
+}
+function fxFrame(now) {
+  const cv = document.getElementById("fx"), W = innerWidth, H = innerHeight;
+  if (cv.width !== W * devicePixelRatio) { cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; }
+  const g = cv.getContext("2d"); g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  g.clearRect(0, 0, W, H);
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const f = fxList[i], t = (now - f.t0) / 1000;
+    if (f.ring) {   // 映したボタンを押した時の光（ボタンの外側）
+      if (t > 0.5) { fxList.splice(i, 1); continue; }
+      const a = 1 - t / 0.5, pad = 4 + t * 30;
+      g.strokeStyle = `rgba(250,204,21,${a})`; g.lineWidth = 6;
+      g.beginPath(); g.roundRect(f.x - pad, f.y - pad, f.w + 2 * pad, f.h + 2 * pad, 12); g.stroke();
+      continue;
+    }
+    if (f.fusion) {
+      if (t > FUSION_T + 1.0) { fxList.splice(i, 1); continue; }
+      drawFusion(g, f, t);
+      continue;
+    }
+    if (f.ritual) {
+      if (t > RITUAL_T + 1.0) { fxList.splice(i, 1); continue; }
+      drawRitual(g, f, t);
+      continue;
+    }
+    if (f.posOnly) {
+      if (t > 2.5) { fxList.splice(i, 1); continue; }
+      drawPosChange(g, f, t);
+      continue;
+    }
+    if (f.draw) {
+      if (t > 1.6) { fxList.splice(i, 1); continue; }
+      drawDraw(g, f, t);
+      continue;
+    }
+    if (f.special) {
+      if (t > f.dur) { fxList.splice(i, 1); shakeBoard(0); continue; }
+      if (f.special === "cfx") { const sh = cfxDraw(g, f, t); shakeBoard(sh || 0); }
+      else SPECIAL[f.special].draw(g, f, t);
+      continue;
+    }
+    if (f.grave) {
+      if (t > 2.3) { fxList.splice(i, 1); continue; }
+      drawGrave(g, f, t);
+      continue;
+    }
+    if (t > (f.dur || 2.6)) { fxList.splice(i, 1); continue; }
+    const { cx, cy, size: S, col } = f, [c1, c2, rgb] = col;
+    if (f.stflash) { drawStFlash(g, f, t); continue; }   // 魔法・罠ゾーンに置いた瞬間の稲妻（文字なし）
+    if (f.st === "spell") drawSpell(g, f, t);   // 魔法・罠の発動、セットは専用の演出（召喚の魔法陣・光の柱は描かない）
+    else if (f.st === "trap") drawTrap(g, f, t);
+    else if (f.st === "back") drawSet(g, f, t);
+    else if (f.burst) drawBurst(g, f, t, W, H);   // 3 段の①: カードの周りを囲む光
+    else if (f.posFx) drawPos(g, f, t);   // 3 段の②: 剣・盾だけ
+    else if (f.textOnly) {}               // 3 段の③: 名前だけ（下で描く）
+    else {
+      g.save();
+      if (f.hole) {   // 3 段の①: カードのマスの中は描かない（認識する画像に光を乗せない）
+        g.beginPath(); g.rect(0, 0, W, H); g.rect(...f.hole); g.clip("evenodd");
+      }
+      // 光の柱（下から伸びて消える）
+      const pa = Math.max(0, Math.min(1, t / 0.12)) * Math.max(0, 1 - (t - 0.3) / 0.9);
+      if (pa > 0) {
+        const pw = S * (0.9 - 0.4 * Math.min(1, t)), grad = g.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
+        grad.addColorStop(0, `rgba(${rgb},0)`); grad.addColorStop(0.5, `rgba(${rgb},${0.55 * pa})`); grad.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grad; g.fillRect(cx - pw / 2, 0, pw, cy + S * 0.75);
+      }
+      // 魔法陣（回転する二重円と六芒星）
+      const ma = Math.min(1, t / 0.25) * Math.max(0, 1 - (t - 1.4) / 0.8);
+      if (ma > 0) {
+        g.save(); g.translate(cx, cy); g.rotate(t * 1.6); g.strokeStyle = c2; g.globalAlpha = ma; g.lineWidth = Math.max(3, S * 0.04);
+        g.shadowColor = c2; g.shadowBlur = S * 0.15;
+        const R = S * 0.62 * (0.6 + 0.4 * Math.min(1, t / 0.3));
+        g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(0, 0, R * 0.8, 0, Math.PI * 2); g.stroke();
+        for (const off of [0, Math.PI / 3]) {
+          g.beginPath();
+          for (let k = 0; k <= 3; k++) { const a = off + k * Math.PI * 2 / 3 - Math.PI / 2; k ? g.lineTo(R * 0.8 * Math.cos(a), R * 0.8 * Math.sin(a)) : g.moveTo(R * 0.8 * Math.cos(a), R * 0.8 * Math.sin(a)); }
+          g.stroke();
+        }
+        for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.fillStyle = c2; g.beginPath(); g.arc(R * 0.9 * Math.cos(a), R * 0.9 * Math.sin(a), S * 0.025 + 2, 0, 7); g.fill(); }
+        g.restore();
+      }
+      // 衝撃波（2重のリング）
+      for (const [d, k] of [[0, 1], [0.12, 0.7]]) {
+        const tt = t - d;
+        if (tt > 0 && tt < 0.7) {
+          g.strokeStyle = `rgba(${rgb},${(1 - tt / 0.7) * k})`; g.lineWidth = S * 0.08 * (1 - tt / 0.7) + 1;
+          g.beginPath(); g.arc(cx, cy, S * (0.3 + tt * 3.2), 0, Math.PI * 2); g.stroke();
+        }
+      }
+      // 中心の閃光
+      if (t < 0.35) {
+        const fl = 1 - t / 0.35, rg = g.createRadialGradient(cx, cy, 0, cx, cy, S * 1.4);
+        rg.addColorStop(0, `rgba(${rgb},${0.9 * fl})`); rg.addColorStop(0.35, `rgba(${rgb},${0.55 * fl})`); rg.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, S * 1.4, 0, Math.PI * 2); g.fill();
+      }
+      // 火花（飛び散って重力で落ちる）
+      for (const p of f.sparks) {
+        if (t > p.life) continue;
+        const k = t / p.life, x = cx + Math.cos(p.a) * p.v * t, y = cy + Math.sin(p.a) * p.v * t + 0.5 * S * 6 * t * t;
+        g.strokeStyle = `rgba(${rgb},${1 - k})`; g.lineWidth = p.w * 1.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(p.a) * p.v * 0.04, y - Math.sin(p.a) * p.v * 0.04); g.stroke();
+      }
+      g.restore();
+      if (f.pos) drawPos(g, f, t);   // 攻撃表示の剣・守備表示の盾
+    }
+    // カード名（マスの上に浮かび上がる）
+    const nt = f.nameT || 0.25;   // 文字が出る時刻（罠は早め）
+    if (f.name && t > nt) {
+      const k = Math.min(1, (t - nt) / 0.3), out = Math.max(0, 1 - (t - (f.dur || 2.6) + 0.6) / 0.6);
+      const B = f.bounds, maxW = Math.min(S * 2.6, (B.x1 - B.x0) * 0.95);
+      // 長い名前はマス目からはみ出さないよう文字を小さくする（fsK: セットの小さな文字）
+      const fs0 = Math.max(28, S * 0.5) * (f.fsK || 1);
+      let fs = fs0;
+      g.save(); g.font = `900 ${fs}px "Hiragino Sans", sans-serif`;
+      const w0 = g.measureText(f.name).width * 1.1;
+      if (w0 > maxW) fs *= maxW / w0;
+      let tw = w0 * fs / fs0;
+      if (f.sub) {   // 下の小さな文字（「魔法カード発動！」など）の方が長ければ、その幅でマス目の中に収める
+        g.font = `900 ${Math.min(fs * 0.6, S * 0.3)}px "Hiragino Sans", sans-serif`;
+        tw = Math.max(tw, g.measureText(f.sub).width * 1.1);
+      }
+      // 置いたプレイヤーから見てマスの上（向こう側）に出す。左右はマス目の中に収める
+      const sx = Math.min(Math.max(cx, B.x0 + tw / 2), B.x1 - tw / 2);
+      g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
+      const dx = f.flip ? cx - sx : sx - cx;
+      const y = -S * 0.82 - (1 - k) * S * 0.3;
+      g.globalAlpha = k * out; g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,0,.92)"; g.strokeText(f.name, dx, y);
+      g.shadowColor = c2; g.shadowBlur = fs * 0.4; g.fillStyle = c1; g.fillText(f.name, dx, y);
+      if (f.sub) {   // 攻撃表示・守備表示など（名前の下＝マスに近い側）
+        const fs2 = Math.min(fs * 0.6, S * 0.3), y2 = y + fs * 0.5 + fs2 * 0.75;
+        g.font = `900 ${fs2}px "Hiragino Sans", sans-serif`; g.shadowBlur = 0;
+        g.lineWidth = fs2 * 0.22; g.strokeText(f.sub, dx, y2); g.fillStyle = c1; g.fillText(f.sub, dx, y2);
+      }
+      g.restore();
+    }
+  }
+  if (fxList.length) requestAnimationFrame(fxFrame); else g.clearRect(0, 0, W, H);
+}
+
+function connect() {
+  const es = new EventSource("/events?client=stage");
+  es.onopen = () => {
+    // アプリの再起動後につなぎ直した時は、画面ごと読み込み直す（新しい版の画面にするため）
+    fetch("/api/state").then(r => r.json()).then(st => {
+      if (bootId && st.boot !== bootId) location.reload();
+      bootId = st.boot;
+    }).catch(() => {});
+    if (stageOpened) { fetch("/api/lp").then(r => r.json()).then(lp => renderLp(lp));
+setTimeout(() => fetch("/api/action", { method: "POST", body: JSON.stringify({ action: "battle_ui" }) }).catch(() => {}), 1500); syncGrid(); load(); }
+    stageOpened = true;
+  };
+  es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.type === "lp") return renderLp(ev, ev.player, ev.delta);
+    if (ev.type === "roll") return document.body.classList.contains("grid") ? tableRoll(ev) : showRoll(ev);
+    if (ev.type !== "stage") return;
+    if (ev.action === "play") play(ev.video);
+    else if (ev.action === "stop") stop();
+    else if (ev.action === "reload") load();
+    else if (ev.action === "grid") showGrid(ev.show, ev.size, ev.square, ev.dark, ev.extra, ev.lp, ev.theme);
+    else if (ev.action === "summon") summon(ev);
+    else if (ev.action === "grave") grave(ev);
+    else if (ev.action === "special") special(ev);
+    else if (ev.action === "draw") drawCard(ev);
+    else if (ev.action === "pos_change") posChange(ev);
+    else if (ev.action === "duel_end") duelEnd(ev.winner, ev);
+    else if (ev.action === "duel_end_clear") duelClear();
+    else if (ev.action === "touch") touchFlash(ev.id);
+    else if (ev.action === "touch_hold") {
+      const c = document.querySelector(`.tb[data-id="${ev.id}"] .meter circle, .tb[data-id="${ev.id}"] .meter rect`);
+      if (c) c.setAttribute("stroke-dashoffset", METER_C * (1 - ev.p));
+    }
+    else if (ev.action === "lp_pending") renderPending(ev.pending);
+    else if (ev.action === "battle_ui") renderBattle(ev);
+    else if (ev.action === "settings_ui") renderSettings(ev);
+    else if (ev.action === "battle_msg") battleMsg(ev);
+    else if (ev.action === "duel_idle") setIdle(ev.on);
+    else if (ev.action === "duel_start") duelStart(ev);
+    else if (ev.action === "seal") { gridSealed = new Set(ev.cells || []); if (document.body.classList.contains("grid")) drawGrid(); }
+    else if (ev.action === "tokens") { gridTokens = {}; for (const t of ev.tokens || []) gridTokens[t.cell] = t; if (document.body.classList.contains("grid")) drawGrid(); }
+    else if (ev.action === "tokens_gone") { for (const c of ev.cells || []) delete gridTokens[c]; if (document.body.classList.contains("grid")) drawGrid(); }
+    else if (ev.action === "cell_blank") { gridBlank = new Set(ev.cells || []); gridBlankFull = !!ev.full; gridBlankShape = ev.shapes || {}; if (document.body.classList.contains("grid")) drawGrid(); }
+    else if (ev.action === "title_hide") titleHide(ev.on);
+    else if (ev.action === "deck_set") deckSet(ev);
+    else if (ev.action === "deck_ready") setDeckReady(ev.cell, !!ev.on);
+    else if (ev.action === "calib_lines") { calibLines = !!ev.on; if (document.body.classList.contains("grid")) drawGrid(); }
+    else if (ev.action === "grid_mark") { gridMark = ev.cell ?? null; if (document.body.classList.contains("grid")) drawGrid(); }
+  };
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+
+document.body.addEventListener("click", () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  document.getElementById("hint").style.opacity = 0;
+});
+fetch("/api/lp").then(r => r.json()).then(lp => renderLp(lp));
+setTimeout(() => fetch("/api/action", { method: "POST", body: JSON.stringify({ action: "battle_ui" }) }).catch(() => {}), 1500);
+const syncGrid = () => fetch("/api/state").then(r => r.json()).then(st => (gridBlank = new Set(st.blank_cells || []), touchOn = st.config.touch_buttons ?? true, renderPending(st.lp_pending || [0, 0]), st)).then(st => showGrid(st.config.proj_grid, st.config.grid_size, st.config.grid_square, st.config.grid_dark ?? true, st.config.grid_extra ?? true, st.config.grid_lp ?? true, st.config.board_theme || "classic"));
+syncGrid();
+load().then(connect);
+</script>
+</body>
+</html>

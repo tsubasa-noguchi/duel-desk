@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>card-fx 調整</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; --bg: #0f1116; --panel: #181b22; --panel2: #20242d; --line: #262a34; --muted: #7d8597; --text: #e6e8ee;
+          --accent: #4cc2ff; --ok: #4ade80; --warn: #fbbf24; --err: #f87171; --zone: #c084fc; --card: #facc15; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13.5px/1.5 "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif; }
+  button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #06212f; border-color: var(--accent); font-weight: 700; }
+  button.danger:hover { border-color: var(--err); color: var(--err); }
+  button.active { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  input, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  input[type=number] { width: 90px; }
+  input[type=checkbox] { padding: 0; }
+  a { color: var(--accent); }
+  .note { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  h3 { font-size: 13px; color: var(--muted); font-weight: 700; margin: 14px 0 6px; }
+  h3:first-child { margin-top: 0; }
+  .pill { padding: 2px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .pill.ok { color: var(--ok); } .pill.err { color: var(--err); } .pill.warn { color: var(--warn); }
+
+  /* 上の帯とタブ */
+  header { position: sticky; top: 0; z-index: 6; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px 6px; flex-wrap: wrap; }
+  .bar h1 { font-size: 16px; margin: 0 6px 0 0; }
+  .bar a.play { font-size: 12.5px; text-decoration: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+  .bar a.play:hover { border-color: var(--accent); }
+  nav { display: flex; gap: 2px; padding: 0 12px; }
+  nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); padding: 7px 14px; font-weight: 700; }
+  nav button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .safe { background: #3b2a06; color: #fde68a; padding: 6px 16px; font-size: 12.5px; }
+  .tab { display: none; padding: 14px 16px 30px; } .tab.show { display: block; }
+
+  /* ---- 盤面（もとの /cells） ---- */
+  #tab-board .bhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  #tab-board #b_err { color: #f08a8a; font-weight: 700; }
+  .tog { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--panel);
+         border: 1px solid var(--line); color: #c4cad8; font-size: 12px; cursor: pointer; user-select: none; }
+  .tog input { margin: 0; }
+  #tab-board .btop { display: none; gap: 14px; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; }
+  #tab-board.showTop .btop { display: flex; }
+  #tab-board .bcam { width: 380px; border-radius: 8px; border: 1px solid var(--line); background: #000; }
+  #tab-board .legend { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; font-size: 12px;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: #b7bdcb; }
+  #tab-board .legend b { color: #e6e8ee; }
+  #tab-board .grid { display: grid; gap: 8px; align-items: stretch; }
+  #tab-board .divider { grid-column: 1 / -1; height: 2px; margin: 4px 0; background: linear-gradient(90deg, transparent, #3b4252, transparent); }
+  #tab-board .cell { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px 8px; min-width: 0;
+          display: flex; flex-direction: column; gap: 6px; transition: border-color .4s, box-shadow .4s; }
+  #tab-board .cell.empty { opacity: .55; }
+  #tab-board .cell.occ { border-color: #34406a; }
+  #tab-board .cell.flash { border-color: #facc15; box-shadow: 0 0 0 2px rgba(250,204,21,.35); }
+  #tab-board .head { display: flex; align-items: center; gap: 6px; }
+  #tab-board .head .nm { font-size: 14px; font-weight: 800; }
+  #tab-board .head .t { margin-left: auto; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .zone { font-size: 10.5px; padding: 1px 7px; border-radius: 9px; color: #111; font-weight: 700; white-space: nowrap; }
+  .z-モンスター { background: #e8a44a; } .z-魔法・罠 { background: #4fc3a1; } .z-フィールド { background: #8bc34a; }
+  .z-墓地 { background: #9e9e9e; } .z-デッキ { background: #b08a5a; } .z-融合デッキ { background: #b38be8; }
+  #tab-board .state { font-size: 12px; color: var(--muted); }
+  #tab-board .result { display: flex; flex-direction: column; gap: 3px; }
+  .kind { align-self: flex-start; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 6px; background: #374151; color: #fff; white-space: nowrap; }
+  .k-通常 { background: #c8a24a; color: #1a1205; } .k-効果 { background: #ea7b2c; } .k-融合 { background: #8b5cf6; }
+  .k-儀式 { background: #3b82f6; } .k-魔法 { background: #10a37f; } .k-罠 { background: #c0267a; } .k-裏向き { background: #312e81; }
+  .k-フィールド { background: #65a30d; }
+  #tab-board .cname { font-size: 14px; font-weight: 800; line-height: 1.3; word-break: break-all; }
+  #tab-board .cname.unk { color: #f08a8a; font-weight: 700; font-size: 12.5px; }
+  #tab-board .fxl { font-size: 12px; color: #8fd19e; }
+  #tab-board .fxl.muted { color: var(--muted); }
+  #tab-board .shots { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; align-items: start; }
+  #tab-board .shots .side { display: grid; grid-template-columns: 1fr; gap: 4px; align-content: start; }
+  #tab-board .shots figure { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #tab-board .shots img { width: 100%; border-radius: 4px; background: #0b0d11; cursor: zoom-in; display: block; object-fit: contain; }
+  #tab-board .shots .main img { aspect-ratio: 160 / 233; }
+  #tab-board .shots .side img { aspect-ratio: 4 / 3; object-fit: cover; }
+  #tab-board .shots .side figure.reg img { aspect-ratio: 160 / 233; object-fit: contain; }
+  #tab-board .shots figcaption { font-size: 10px; color: var(--muted); text-align: center; white-space: nowrap; }
+  #tab-board details { font-size: 11.5px; color: #b7bdcb; }
+  #tab-board details summary { cursor: pointer; color: var(--muted); font-size: 11px; list-style: none; }
+  #tab-board details summary::before { content: "▸ "; } #tab-board details[open] summary::before { content: "▾ "; }
+  #tab-board .steps { display: grid; grid-template-columns: 16px 1fr; gap: 1px 4px; margin-top: 4px; }
+  #tab-board .steps .n { color: var(--muted); font-weight: 700; } #tab-board .steps .v { word-break: break-all; }
+  .ok { color: #8fd19e; } .ng { color: #f08a8a; } .warn { color: #f0c36a; } .mu { color: #5d6474; }
+  #tab-board .chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: auto; }
+  .chip { font-size: 10px; padding: 0 6px; border-radius: 8px; background: #232733; color: #8e95a6; }
+  .chip.on { background: #2e4c8f; color: #dfe8ff; }
+  #zoom { position: fixed; inset: 0; background: rgba(5,6,9,.88); display: none; align-items: center; justify-content: center;
+          gap: 22px; z-index: 9; cursor: zoom-out; padding: 30px; }
+  #zoom.on { display: flex; }
+  #zoom figure { margin: 0; text-align: center; color: #cfd5e4; font-size: 13px; }
+  #zoom img { height: 60vh; width: auto; max-width: 23vw; object-fit: contain; border-radius: 8px; display: block; margin-bottom: 6px; background: #000; }
+  #zoom .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font-size: 16px; font-weight: 800; }
+
+  /* ---- 履歴 ---- */
+  .hfilters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .hlist { display: flex; flex-direction: column; gap: 4px; }
+  .he { display: grid; grid-template-columns: 62px 64px 110px 92px minmax(0, 1fr); gap: 10px; align-items: center;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .he img { width: 58px; height: 72px; object-fit: contain; background: #000; border-radius: 4px; cursor: zoom-in; display: block; }
+  .he .noimg { width: 58px; height: 72px; border: 1px dashed var(--line); border-radius: 4px; }
+  .he .tm { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+  .he .where b { display: block; font-size: 14px; }
+  .res { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #2a2f3a; white-space: nowrap; }
+  .r-placed { background: #14532d; color: #bbf7d0; } .r-flipped { background: #713f12; color: #fde68a; } .r-removed { background: #334155; }
+  .r-ignored { background: #262a34; color: var(--muted); } .r-drawn { background: #0c4a6e; color: #bae6fd; } .r-nodraw { background: #262a34; color: var(--muted); }
+  .r-pos { background: #3b0764; color: #e9d5ff; }
+  .he .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .he .what .l1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .he .what .nm { font-weight: 800; }
+  .he .what .nm.unk { color: #f08a8a; }
+  .he .what .sub { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+
+  /* ---- カメラ・校正（もとの操作パネル） ---- */
+  .camgrid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .hint { color: var(--muted); font-size: 13px; min-height: 20px; margin-bottom: 8px; }
+  .viewwrap { text-align: center; background: #000; border-radius: 8px; min-height: 200px; }
+  .view { position: relative; display: inline-block; max-width: 100%; line-height: 0; vertical-align: top; }
+  .view img { display: block; max-width: 100%; max-height: 72vh; min-width: 200px; min-height: 120px; }
+  .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .view canvas.drawing { cursor: crosshair; }
+  .view .nocam { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); line-height: 1.5; text-align: center; padding: 20px; }
+  .flash { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: rgba(0,0,0,.7); color: var(--card); font-size: 22px; font-weight: 700; padding: 6px 18px; border-radius: 10px; line-height: 1.4; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .flash.show { opacity: 1; }
+  .stats { color: var(--muted); font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .log { margin-top: 12px; max-height: 260px; overflow: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .log div { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .log .t { color: var(--muted); margin-right: 8px; }
+  .log .dim { color: var(--muted); opacity: .7; }
+  .log .card { color: var(--card); } .log .unknown { color: var(--warn); } .log .err { color: var(--err); } .log .reg { color: var(--ok); }
+  .form { display: grid; grid-template-columns: 130px 1fr; gap: 8px 10px; align-items: center; }
+  .zones div { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .zones .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--zone); }
+  .zones .n { flex: 1; }
+
+  /* ---- 演出・音 ---- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+  .cardrow { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .cardrow .ctop { display: flex; align-items: center; gap: 8px; }
+  .cardrow .name { font-weight: 700; flex: 1; }
+  .fxmap { display: grid; grid-template-columns: 40px 1fr; gap: 6px; align-items: center; margin-top: 8px; }
+  .fxmap select { width: 100%; }
+  .missing { color: var(--warn); font-size: 12px; }
+  .thumbs { display: flex; gap: 6px; margin: 8px 0 0; flex-wrap: wrap; }
+  .thumb { position: relative; }
+  .thumb img { width: 44px; height: 64px; object-fit: cover; border-radius: 4px; display: block; background: #000; }
+  .thumb > button.x { position: absolute; top: -6px; right: -6px; padding: 0 5px; font-size: 11px; border-radius: 999px; line-height: 16px; }
+
+  /* ---- 登録 ---- */
+  .lastbox { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 14px; }
+  .warp img, .warp .empty { width: 96px; height: 140px; object-fit: contain; background: #000; border-radius: 6px; border: 1px solid var(--line); }
+  .warp .empty { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; text-align: center; padding: 6px; background: transparent; border-style: dashed; }
+  .reggrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .ghead { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; }
+  .ghead:first-of-type { margin-top: 6px; }
+  .stack { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .stack .info { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .stack .info b { color: var(--text); }
+  .ithumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .it { position: relative; cursor: pointer; }
+  .it img { width: 52px; height: 76px; object-fit: cover; border-radius: 4px; display: block; border: 2px solid #3b82f6; background: #000; }
+  .it.off img { opacity: .3; border-color: transparent; filter: grayscale(1); }
+  .it .tick { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 4px; background: #3b82f6; color: #fff; font-size: 11px; line-height: 16px; text-align: center; font-weight: 900; }
+  .it.off .tick { background: #374151; color: transparent; }
+  .it .x { position: absolute; top: -6px; right: -6px; padding: 0 5px; font-size: 11px; border-radius: 999px; line-height: 16px; display: none; }
+  .it:hover .x { display: block; }
+  .it .sc { position: absolute; bottom: 2px; left: 2px; right: 2px; font-size: 9.5px; background: rgba(0,0,0,.7); color: #cbd5e1; text-align: center; border-radius: 3px; }
+  .stack .sbody { display: flex; gap: 10px; align-items: flex-start; }
+  .stack .ithumbs { flex: 1; margin: 2px 0; }
+  /* 受け箱は真ん中の絵だけを大きめに（カード名は絵で決まる） */
+  .stack .it img { width: 112px; height: 112px; object-fit: cover; }
+  .stack .act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 250px; flex: none; }
+  .stack .act input { grid-column: 1 / -1; min-width: 0; }
+  /* 山をまとめて捨てる: 選ぶ（ドラッグで囲む・⌘/Shift+クリック）→ ゴミ箱へドラッグ */
+  #inbox { position: relative; user-select: none; }
+  #inbox input { user-select: text; }
+  .stack .info { cursor: grab; }
+  .stack.sel { border-color: #f87171; box-shadow: 0 0 0 2px rgba(248,113,113,.55) inset; background: rgba(127,29,29,.18); }
+  .stack.dragging { opacity: .45; }
+  .rband { position: fixed; border: 1px dashed #f87171; background: rgba(248,113,113,.12); pointer-events: none; z-index: 20; display: none; }
+  #ibTrash { position: fixed; right: 22px; bottom: 22px; z-index: 15; display: none; width: 150px; padding: 14px 10px; border-radius: 14px;
+             border: 2px dashed #6b7280; background: rgba(17,24,39,.92); color: var(--muted); text-align: center; font-size: 12px; line-height: 1.5; }
+  #ibTrash .ic { font-size: 30px; display: block; }
+  #ibTrash.armed { border-color: #f87171; color: #fecaca; }
+  #ibTrash.over { border-style: solid; background: rgba(127,29,29,.9); color: #fff; transform: scale(1.06); }
+  body.reg-tab #ibTrash { display: block; }
+  #ibTrash button { margin-top: 6px; font-size: 11.5px; padding: 3px 8px; }
+  #ibUndo { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 16; display: none; align-items: center; gap: 12px;
+            background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 8px 16px; }
+  #ibUndo.show { display: flex; }
+  .libcard { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .libcard .ctop { display: flex; align-items: center; gap: 6px; }
+  .libcard .name { font-weight: 700; flex: 1; word-break: break-all; }
+  .libcard .ctop button { padding: 3px 8px; font-size: 12px; }
+  .empty-note { color: var(--muted); padding: 10px 0; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line); padding: 8px 16px; border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10; max-width: 80vw; }
+  .toast.show { opacity: 1; } .toast.err { border-color: var(--err); color: var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>card-fx 調整</h1>
+    <span class="pill" id="pCam">カメラ: -</span>
+    <span class="pill" id="pFps">- fps</span>
+    <span class="pill" id="pState">-</span>
+    <span class="pill" id="pStage">ステージ: -</span>
+    <span class="pill warn" id="pAuto" hidden>連続登録中</span>
+    <span class="spacer"></span>
+    <a class="play" href="/">← プレイ画面</a>
+  </div>
+  <nav id="nav">
+    <button data-tab="board">盤面</button>
+    <button data-tab="history">履歴</button>
+    <button data-tab="camera">カメラ・校正</button>
+    <button data-tab="fx">演出・音</button>
+    <button data-tab="settings">設定</button>
+    <button data-tab="register">登録</button>
+  </nav>
+  <div class="safe" id="safeBanner" hidden>見るだけの起動です（CARD_FX_UI_SAFE=1）。演出・保存・登録などの操作は受け付けません（登録は「試しに」だけ）。</div>
+</header>
+
+<!-- ======== 盤面（マスごとの判定。もとの /cells） ======== -->
+<section class="tab" id="tab-board">
+  <div class="bhead">
+    <span class="note">カメラから見た並び（上がプレイヤー1、下がプレイヤー2）</span>
+    <span id="b_err"></span>
+    <span class="spacer"></span>
+    <label class="tog"><input type="checkbox" id="showShots" checked>画像</label>
+    <label class="tog"><input type="checkbox" id="showSteps">途中経過を全部開く</label>
+    <label class="tog"><input type="checkbox" id="showTop">カメラと見方</label>
+  </div>
+  <div class="btop">
+    <img class="bcam" id="b_cam" alt="カメラ">
+    <div class="legend">
+      <b>①</b><span>カードの有無・向き（四隅の形から。空のマス目と比べる）</span>
+      <b>②</b><span>前からあったか（あったなら召喚し直さない。裏向きなら表にしたか見る）</span>
+      <b>③</b><span>ゾーン（墓地・デッキ・融合デッキはここで終わり）</span>
+      <b>④</b><span>種別の見当（枠の色）</span>
+      <b>⑤</b><span>名前（④の種別の登録カード＋裏面から絵柄で。決まらなければ全部から）</span>
+      <b>⑥</b><span>種別の確定（名前が分かれば登録画像の種別、分からなければ④）</span>
+      <b>⑦</b><span>演出・セリフ</span>
+      <b>⏱</b><span>動きが止まってから演出までの時間</span>
+      <b>画像</b><span>認識した時の 切り出したカード（大）・マス・絵（表向きの時）・照合した登録画像。クリックで拡大</span>
+    </div>
+  </div>
+  <div class="grid" id="b_grid"></div>
+</section>
+
+<!-- ======== 履歴（認識の出来事） ======== -->
+<section class="tab" id="tab-history">
+  <div class="hfilters">
+    <label class="note">マス <select id="hCell"><option value="">すべて</option></select></label>
+    <label class="note">ゾーン <select id="hZone"><option value="">すべて</option><option>モンスター</option><option>魔法・罠</option><option>フィールド</option><option>墓地</option><option>デッキ</option><option>融合デッキ</option></select></label>
+    <label class="tog"><input type="checkbox" id="hUnknown">名前が分からなかったものだけ</label>
+    <label class="tog"><input type="checkbox" id="hIgnored" checked>見送りも出す</label>
+    <span class="spacer"></span>
+    <span class="note" id="hCount"></span>
+  </div>
+  <p class="note" style="margin-top:0">アプリが起動してからの最新 200 件（メモリだけ。再起動で消えます）。画像は、置いた・表にした時は切り出したカード、それ以外はその時のマスの辺り。</p>
+  <div class="hlist" id="hList"></div>
+</section>
+
+<!-- ======== カメラ・校正 ======== -->
+<section class="tab" id="tab-camera">
+  <div class="camgrid">
+    <div>
+      <div class="box">
+        <div class="toolbar">
+          <button id="mView" class="active">見るだけ</button>
+          <button id="mRoi">机の範囲を指定</button>
+          <button id="mZone">ゾーンを追加</button>
+          <button id="mCard">カードの大きさを測る</button>
+          <button id="mGrid">マス目を校正</button>
+          <span class="spacer"></span>
+          <label class="note"><input type="checkbox" id="cropRoi"> 机だけ拡大</label>
+          <button id="btnResetBg" title="机に何も置いていない状態で押す">背景リセット</button>
+        </div>
+        <div class="hint" id="hint">カードを置くと、切り出した形（黄色）と認識結果が表示されます。</div>
+        <div class="viewwrap"><div class="view" id="view">
+          <img id="cam" alt="">
+          <canvas id="ov"></canvas>
+          <div class="nocam" id="nocam">カメラに接続中…</div>
+          <div class="flash" id="flash"></div>
+        </div></div>
+        <div class="stats" id="stats"></div>
+        <label class="note"><input type="checkbox" id="showIgnored" checked> 見送った変化（手・影など）もログに出す</label>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+    <aside>
+      <div class="box" id="tab-grid">
+        <h3>マス目</h3>
+        <p class="note" style="margin-top:0">紙に描いたマス目の外枠を、カメラ映像の上で四隅クリックして合わせます（左上→右上→右下→左下の順、だいたいでOK。線から自動で位置を合わせます）。設定するときは、マス目の上に何も置かないでください。</p>
+        <div class="form">
+          <label>マスの数</label>
+          <span><input type="number" id="gLong" value="7" min="1" style="width:60px"> × <input type="number" id="gShort" value="4" min="1" style="width:60px"> <span class="note">長い辺 × 短い辺</span></span>
+        </div>
+        <div class="row" style="margin-top:10px"><label><input type="checkbox" id="projGrid"> マス目をステージ（プロジェクター）に映す</label></div>
+        <div class="row"><label><input type="checkbox" id="gridSquare"> マスを正方形にする（守備表示の横向きカードも収まる。変えたら校正し直す）</label></div>
+        <div class="row"><label><input type="checkbox" id="gridDark"> 墓地のマスを暗めに映す</label></div>
+        <div class="row"><label><input type="checkbox" id="gridExtra"> 融合デッキの置き場を紫で映す</label></div>
+        <div class="row"><label><input type="checkbox" id="gridLp"> マス目の手前と奥にプレイヤー名とライフを映す（手前＝青＝プレイヤー1、奥＝赤＝プレイヤー2。変えたら校正し直す）</label></div>
+        <div class="row"><button class="primary" id="btnGridAuto">校正する（自動で位置合わせ）</button><button id="btnGridSet">四隅をクリックして校正</button></div>
+        <div class="row"><label><input type="checkbox" id="gridOn"> マス目でカードを検知する</label></div>
+        <div class="row"><button id="btnGridEmpty" title="カードを全部どけてから押す">空のマス目を覚え直す</button><button class="danger" id="btnGridClear">マス目を消す</button></div>
+        <p class="note" id="gridInfo"></p>
+        <p class="note">マス目で検知中は、マスごとに「置かれた・取られた」を見ます。ログのゾーンには「マス 行-列」が出ます。</p>
+      </div>
+      <div class="box" style="margin-top:12px">
+        <h3>ゾーン</h3>
+        <p class="note" style="margin-top:0">カメラ映像の上でドラッグしてゾーン（例: 自分のモンスターゾーン）を作ります。置かれたカードがどのゾーンかがログに出ます（ゾーン別の演出はこれから）。</p>
+        <div class="row"><button id="btnAddZone">ゾーンを追加</button></div>
+        <div class="zones" id="zones"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======== 演出・音 ======== -->
+<section class="tab" id="tab-fx">
+  <div class="box" style="margin-bottom:12px">
+    <div class="row">
+      <button class="fxbtn" id="btnFxTest" title="カードを置かなくても、効果音・エフェクト・読み上げを試せる">演出テスト（モンスターゾーンのどこかに召喚）</button>
+      <button id="btnStage" title="この画面の中に小さなウィンドウで開く">ステージを開く</button>
+      <span class="spacer"></span>
+      <button id="btnOpenSounds">音のフォルダ</button>
+      <button id="btnOpenVideos">映像のフォルダ</button>
+      <button id="btnReload">素材を読み込み直す</button>
+    </div>
+    <p class="note" style="margin-bottom:0">音は assets/sounds、映像は assets/videos に置きます。カードと同じ名前のファイルは自動で割り当てられます。映像の音声はそのまま BGM になります。カードの登録・名前の変更・削除は「登録」タブで。</p>
+  </div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<!-- ======== 設定 ======== -->
+<section class="tab" id="tab-settings">
+  <div class="box" style="max-width:860px">
+    <div class="form">
+      <label>カメラ</label>
+      <select id="sDevice"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+      <label>解像度</label>
+      <select id="sRes">
+        <option value="1920x1080x30">1920×1080 / 30fps（小さいカード向け）</option>
+        <option value="1280x720x30">1280×720 / 30fps</option>
+        <option value="1280x720x60">1280×720 / 60fps</option>
+      </select>
+      <label>最小の大きさ</label>
+      <span><input type="number" id="sMinArea" step="0.1" min="0.1"> % <span class="note">机の範囲に対するカード1枚の面積。置いても反応しないときは下げる</span></span>
+      <label>認識のしきい値</label>
+      <span><input type="number" id="sMinScore" step="0.01" min="0" max="1"> <span class="note">低いほど認識しやすく、誤認も増える</span></span>
+      <label>連続発火の間隔</label>
+      <span><input type="number" id="sCooldown" step="0.1" min="0"> 秒</span>
+      <label>初期ライフ</label>
+      <span><input type="number" id="sLpStart" step="100" min="100"> <span class="note">リセットでこの値に戻る</span></span>
+      <label>ピンチの曲</label>
+      <span><input type="number" id="sPinchLp" step="100" min="0" style="width:90px"> 以下で
+        <input id="sPinchUrl" placeholder="YouTube の URL（t= で開始位置）" style="width:60%">
+        <button class="fxbtn" id="btnPinchTest" type="button">試しに流す</button> <button id="btnPinchStop" type="button">止める</button>
+        <span class="note">どちらかのライフがこの値以下になったらステージで流す。0 = 流さない</span></span>
+      <label>カードの大きさ</label>
+      <span><input type="number" id="sCardPx" step="1" min="0"> px <span class="note">写ったカードの長辺。登録すると自動で覚えます。0 = 大きさで絞らない</span></span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnSave">保存</button>
+      <button id="btnReconnect">カメラを再接続</button>
+      <button id="btnRestart" title="アプリを起動し直す（更新したプログラムを読み込む・カメラをつなぎ直す）">アプリを再起動</button>
+    </div>
+    <p class="note">カメラの番号は、内蔵カメラと Web カメラの順番が入れ替わることがあります。映像を見て確認してください。</p>
+  </div>
+</section>
+
+<!-- ======== 登録 ======== -->
+<section class="tab" id="tab-register">
+  <div class="box lastbox">
+    <div class="warp">
+      <div class="empty" id="warpEmpty">カードを置くと、ここに切り出した画像</div>
+      <img id="warp" hidden alt="">
+    </div>
+    <div>
+      <h3>最後に置いたカード</h3>
+      <div id="lastText" style="font-weight:700"></div>
+      <div class="row">
+        <input id="regName" list="cardNames" placeholder="例: blue-eyes" style="flex:1;min-width:140px">
+        <button class="primary" id="btnReg">この名前で登録</button>
+      </div>
+      <div class="row"><button id="btnBack">裏面として登録する名前（_back）を入れる</button></div>
+      <div class="row"><label><input type="checkbox" id="autoReg"> 置くたびに自動で登録する（連続登録）</label></div>
+      <p class="note" style="margin:0">カードの形どおりに切り出せていれば登録できます。連続登録中は認識・演出・受け箱への保存をしません。</p>
+    </div>
+    <div>
+      <h3>このカードの種類を教える</h3>
+      <div class="row">
+        <button class="teach" data-type="monster">モンスター</button>
+        <button class="teach" data-type="spell">魔法</button>
+        <button class="teach" data-type="trap">罠</button>
+      </div>
+      <p class="note" style="margin:0">種類は枠の色で見分けます（魔法＝緑、罠＝赤紫、モンスター＝黄・橙・紫など）。間違えた時は、置いたカードの正しい種類を押すと、その色を覚えます。</p>
+    </div>
+  </div>
+  <datalist id="cardNames"></datalist>
+
+  <div class="reggrid">
+    <div class="box">
+      <div class="row" style="margin-top:0">
+        <b>受け箱</b><span class="note" id="ibCount"></span>
+        <span class="spacer"></span>
+        <label class="note" title="高いほど、よく似たものだけを1つの山にする">まとめる強さ <input type="range" id="ibThr" min="0.30" max="0.80" step="0.05" value="0.45" style="vertical-align:middle;width:110px"> <span id="ibThrV">0.45</span></label>
+        <label class="tog"><input type="checkbox" id="ibUnknown">名前が分からなかったものだけ</label>
+        <button id="ibReload">更新</button>
+      </div>
+      <p class="note" style="margin-top:0">マス目でカードを認識するたびに、切り出した画像がここにたまります（assets/inbox、最新 2000 枚）。種類ごとに、似た画像を1つの山にまとめています。ぶれ・指が写った画像は押して外し（✓ が消える）、名前を入れて「まとめて登録」。同じ名前があれば、その見本に足します。裏向きの山はそのままなら _back として登録します（暗いカードを裏向きと間違えていたら、名前を入れれば表向きで登録）。名前欄で Tab を押すと、例の名前（近い登録カード）が入ります。Enter で登録します。</p>
+      <div id="inbox"></div>
+      <div id="ibTrash" title="山をここへドラッグすると捨てます（あとで「元に戻す」できます）"><span class="ic">🗑</span>山をここへドラッグして捨てる<br><span id="ibSelN"></span><br><button id="ibDropSel" class="danger" style="display:none">選んだ山を捨てる</button></div>
+      <div id="ibUndo"><span id="ibUndoMsg"></span><button id="ibUndoBtn">元に戻す</button></div>
+      <div class="rband" id="rband"></div>
+    </div>
+    <div class="box">
+      <div class="row" style="margin-top:0"><b>登録したカード</b><span class="note" id="libCount"></span></div>
+      <p class="note" style="margin-top:0">登録画像（assets/cards）を種類ごとに。× で1枚、「全部削除」でカードごと消します（確認します）。</p>
+      <div id="library"></div>
+    </div>
+  </div>
+</section>
+
+<div id="zoom"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+let state = null, safe = false, tab = "board";
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function toast(msg, err = false) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 3000);
+}
+const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+const mediaBase = () => state && state.media_port ? `${location.protocol}//${location.hostname}:${state.media_port}` : `${location.protocol}//${location.hostname}:${(Number(location.port) || 8765) + 1}`;
+
+// ======== タブ（URL の # に覚える） ========
+const TABS = ["board", "history", "camera", "fx", "settings", "register"];
+function showTab(t) {
+  if (!TABS.includes(t)) t = "board";
+  tab = t;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("show", s.id === "tab-" + t));
+  if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
+  setStream();     // カメラ映像は「カメラ・校正」を開いている時だけ流す（接続数を節約）
+  applyTop();
+  if (t === "board") tickBoard();
+  if (t === "history") { loadHistory(); if (!cellNames.length) tickBoard(); }
+  if (t === "fx") loadCards();
+  if (t === "register") { loadInbox(); loadLibrary(); }
+  document.body.classList.toggle("reg-tab", t === "register");
+}
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+// ======== 盤面（マスごとの判定。もとの /cells） ========
+for (const id of ["showShots", "showSteps", "showTop"]) {   // 切り替え（ブラウザに覚えておく）
+  const el = $(id), v = localStorage.getItem("cells." + id);
+  if (v !== null) el.checked = v === "1";
+  el.onchange = () => { localStorage.setItem("cells." + id, el.checked ? "1" : "0"); applyTop(); bLast && renderBoard(bLast, true); };
+}
+function applyTop() {
+  const on = tab === "board" && $("showTop").checked;
+  $("tab-board").classList.toggle("showTop", $("showTop").checked);
+  const cam = $("b_cam");
+  if (on && !cam.getAttribute("src")) cam.src = `${mediaBase()}/stream.mjpg?crop=none`;
+  if (!on && cam.getAttribute("src")) cam.removeAttribute("src");   // 閉じている間は映像を流さない
+}
+const bGrid = $("b_grid");
+const bSeen = {}, openSteps = new Set(), bEls = {}, bHtmls = {};
+let bLast = null, bBuilt = "";
+const step = (n, v, cls = "") =>
+  `<span class="n">${n}</span><span class="v ${v == null || v === "" ? "mu" : cls}">${v == null || v === "" ? "—" : esc(v)}</span>`;
+// ⑥ の文から種類の札（「融合モンスター（…から）」→ 融合）
+function kindOf(c, d) {
+  const s = d.s5 || "";
+  if (c.card_id === "_back" || /裏向き/.test(s)) return "裏向き";
+  for (const k of ["融合", "儀式", "効果", "通常", "魔法", "罠", "フィールド"]) if (s.includes(k)) return k;
+  return s ? s.replace(/（.*$/, "") : null;
+}
+function shotsHtml(c) {
+  if (!$("showShots").checked || !c.shot) return "";
+  const u = k => `/api/cell_shot/${c.cell}/${k}.png?s=${c.shot}`;
+  const fig = (src, cap, cls = "") => `<figure class="${cls}"><img src="${src}" data-cap="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
+  const side = [fig(u("area"), "マス")];
+  if (c.face_up) side.push(fig(u("art"), "絵"));
+  if (c.card_file && c.card_id !== "_back") side.push(fig(`/cards/${encodeURIComponent(c.card_file)}`, "登録画像", "reg"));
+  return `<div class="shots">${fig(u("card"), "切り出し", "main")}<div class="side">${side.join("")}</div></div>`;
+}
+function cellHtml(c) {
+  const d = c.diag || {};
+  const stop = ["墓地", "デッキ", "融合デッキ"].includes(c.zone);
+  const s1 = d.s1 ? d.s1 + (d.s1 === "あり" && d.o ? `・${d.o}` : "") : (c.occupied ? "あり" : "なし");
+  const c1 = (d.s1 || "").startsWith("見送り") ? "warn" : s1.startsWith("あり") ? "ok" : "";
+  const head = `<div class="head"><span class="nm">${esc(c.name)}</span><span class="zone z-${esc(c.zone)}">${esc(c.zone)}</span>
+    <span class="t">${d.t ? esc(d.t) : ""}</span></div>`;
+  if (!c.occupied) {
+    const why = (d.s1 || "").startsWith("見送り") ? `<span class="warn">${esc(d.s1)}</span>` : d.s2 ? esc(d.s2) : "空き";
+    return head + `<div class="state">${why}</div>`;
+  }
+  const kind = stop ? null : kindOf(c, d);
+  const unk = !c.card || (d.s4 || "").startsWith("不明");
+  const name = c.card_id === "_back" ? "" : c.card ? esc(c.card) : esc(d.s4 || "");
+  const result = stop ? `<div class="state">${esc(c.zone)}（認識しない）</div>` : `<div class="result">
+      ${kind ? `<span class="kind k-${esc(kind)}">${esc(kind)}</span>` : ""}
+      ${name ? `<div class="cname${unk ? " unk" : ""}">${name}</div>` : ""}
+      ${d.s6 ? `<div class="fxl${d.s6.startsWith("（") ? " muted" : ""}">${esc(d.s6)}</div>` : ""}
+    </div>`;
+  const open = $("showSteps").checked || openSteps.has(c.cell);
+  const steps = `<details data-cell="${c.cell}"${open ? " open" : ""}><summary>判定の途中経過</summary><div class="steps">
+      ${step("①", s1, c1)}${step("②", d.s2)}
+      ${step("③", d.s2 === "新しく置いた" || d.s2 === "起動時に元からあった" ? (stop ? `${c.zone}（認識しない）` : c.zone) : null)}
+      ${step("④", d.s3)}${step("⑤", d.s4, (d.s4 || "").startsWith("不明") ? "ng" : "")}${step("⑥", d.s5)}
+      ${step("⑦", d.s6, (d.s6 || "").startsWith("（") ? "mu" : "ok")}${step("⏱", d.s7, "mu")}
+    </div></details>`;
+  const chips = `<div class="chips"><span class="chip ${c.blank ? "on" : ""}">背景を消した</span></div>`;
+  return head + result + shotsHtml(c) + steps + chips;
+}
+function renderBoard(data, force = false) {
+  bLast = data;
+  const shape = `${data.cols}x${data.rows}`;
+  if (!data.cells.length) { bGrid.innerHTML = '<p class="note">マス目がまだ校正されていません（「カメラ・校正」で）。</p>'; bBuilt = ""; return; }
+  if (bBuilt !== shape) {   // マスの箱は一度だけ作り、中身が変わったマスだけ書き換える（画像がちらつかない・開いた途中経過が閉じない）
+    bBuilt = shape;
+    bGrid.style.gridTemplateColumns = `repeat(${data.cols}, minmax(0, 1fr))`;
+    bGrid.innerHTML = "";
+    data.cells.forEach((c, i) => {
+      if (i && i % data.cols === 0 && i / data.cols === data.rows / 2) bGrid.insertAdjacentHTML("beforeend", `<div class="divider"></div>`);
+      const el = document.createElement("div"); el.className = "cell";
+      bGrid.appendChild(el); bEls[c.cell] = el;
+    });
+  }
+  for (const c of data.cells) {
+    const el = bEls[c.cell], d = c.diag || {};
+    const h = cellHtml(c);
+    if (force || h !== bHtmls[c.cell]) { el.innerHTML = h; bHtmls[c.cell] = h; }
+    el.classList.toggle("occ", c.occupied);
+    el.classList.toggle("empty", !c.occupied);
+    if (bSeen[c.cell] !== undefined && bSeen[c.cell] !== d.t) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); }
+    bSeen[c.cell] = d.t;
+  }
+}
+bGrid.addEventListener("toggle", e => {
+  const det = e.target.closest("details"); if (!det) return;
+  const k = +det.dataset.cell;
+  det.open ? openSteps.add(k) : openSteps.delete(k);
+}, true);
+// 画像をクリック: そのマスの画像を大きく並べる
+const zoom = $("zoom");
+zoom.onclick = () => zoom.classList.remove("on");
+document.addEventListener("keydown", e => { if (e.key === "Escape") zoom.classList.remove("on"); });
+function showZoom(title, figs) {
+  zoom.innerHTML = `<div class="title">${esc(title)}</div>` + figs.map(([src, cap]) => `<figure><img src="${src}"><figcaption>${esc(cap)}</figcaption></figure>`).join("");
+  zoom.classList.add("on");
+}
+bGrid.addEventListener("click", e => {
+  const img = e.target.closest(".shots img"); if (!img) return;
+  const cell = img.closest(".cell"), imgs = [...cell.querySelectorAll(".shots img")];
+  showZoom(cell.querySelector(".head .nm").textContent + "　" + (cell.querySelector(".cname")?.textContent || ""), imgs.map(i => [i.src, i.dataset.cap]));
+});
+let boardTimer = null, cellNames = [], boardBusy = false;
+async function tickBoard() {
+  clearTimeout(boardTimer);
+  if (boardBusy) return;   // タブを素早く切り替えても、取りに行くのは1本だけ
+  boardBusy = true;
+  try {
+    const data = await api("/api/cells");
+    if (data.cells.length && cellNames.length !== data.cells.length) {   // 履歴のマスの絞り込みにも使う
+      cellNames = data.cells.map(c => c.name);
+      $("hCell").innerHTML = '<option value="">すべて</option>' + cellNames.map(n => `<option>${esc(n)}</option>`).join("");
+    }
+    if (tab === "board") renderBoard(data);
+    $("b_err").textContent = "";
+  } catch (e) { $("b_err").textContent = "アプリにつながりません"; }
+  boardBusy = false;
+  if (tab === "board") boardTimer = setTimeout(tickBoard, 500);
+}
+
+// ======== 履歴 ========
+const RES = { placed: "置いた", flipped: "表にした", removed: "取られた", ignored: "見送り", drawn: "ドロー", nodraw: "ドローではない", pos: "表示形式" };
+let hData = [], hKey = "", histTimer = null;
+async function loadHistory() {
+  clearTimeout(histTimer);
+  try {
+    hData = await api("/api/recog");
+    const key = hData.length ? hData[0].id + ":" + (hData[0].timing || "") + ":" + hData.length : "0";
+    if (key !== hKey) { hKey = key; renderHistory(); }
+  } catch {}
+  if (tab === "history") histTimer = setTimeout(loadHistory, 1500);
+}
+function renderHistory() {
+  const fc = $("hCell").value, fz = $("hZone").value, unk = $("hUnknown").checked, ign = $("hIgnored").checked;
+  const rows = hData.filter(e => (!fc || e.cell_name === fc) && (!fz || e.zone === fz)
+    && (!unk || ((e.result === "placed" || e.result === "flipped") && !e.recognized))
+    && (ign || (e.result !== "ignored" && e.result !== "nodraw")));
+  $("hCount").textContent = `${rows.length} / ${hData.length} 件`;
+  $("hList").innerHTML = rows.length ? rows.map(e => {
+    const img = e.img ? `<img src="/api/recog/${e.id}.png" data-id="${e.id}" loading="lazy">` : '<div class="noimg"></div>';
+    let what = "";
+    if (e.result === "placed" || e.result === "flipped") {
+      const nm = e.recognized ? (e.name || "") : "";
+      what = `<div class="l1">${e.kind ? `<span class="kind k-${esc(e.kind)}">${esc(e.kind)}</span>` : ""}
+          ${e.kind === "裏向き" ? "" : nm ? `<span class="nm">${esc(nm)}</span>` : `<span class="nm unk">不明</span>`}
+          <span class="note">スコア ${(+e.score).toFixed(2)}（2位 ${(+e.second).toFixed(2)}）${!e.recognized && e.candidate ? ` 近いのは ${esc(e.candidate)}` : ""}</span></div>
+        <div class="sub">照合 ${e.recog_ms} ms${e.timing ? "　⏱ " + esc(e.timing) : ""}</div>`;
+    } else {
+      what = `<div class="sub">${esc(e.text || "")}</div>`;
+    }
+    return `<div class="he">${img}<span class="tm">${esc(e.time)}</span>
+      <span class="where"><b>${esc(e.cell_name ? "マス " + e.cell_name : "—")}</b>${e.zone ? `<span class="zone z-${esc(e.zone)}">${esc(e.zone)}</span>` : ""}</span>
+      <span><span class="res r-${esc(e.result)}">${esc(RES[e.result] || e.result)}</span></span>
+      <div class="what">${what}</div></div>`;
+  }).join("") : '<p class="empty-note">まだありません。マス目でカードを置くと出ます。</p>';
+}
+["hCell", "hZone", "hUnknown", "hIgnored"].forEach(id => $(id).onchange = renderHistory);
+$("hList").addEventListener("click", e => {
+  const img = e.target.closest("img"); if (!img) return;
+  const ent = hData.find(x => String(x.id) === img.dataset.id);
+  showZoom(ent ? `${ent.time}　マス ${ent.cell_name || "—"}　${RES[ent.result] || ""}　${ent.name || ent.text || ""}` : "", [[img.src, ""]]);
+});
+
+// ======== カメラ・校正（カメラ映像と重ね描き） ========
+let mode = "view", drag = null, lastWarpSeq = -1, crop = false, gridPts = [];
+const ZONE_COLORS = ["#c084fc", "#f472b6", "#34d399", "#60a5fa", "#fb923c", "#a3e635"];
+// カメラ映像はメディア用ポートから（Chrome の同時接続6本の上限をボタン操作と分け合わないため）
+function setStream() {
+  if (tab !== "camera") { if ($("cam").getAttribute("src")) $("cam").removeAttribute("src"); return; }
+  $("cam").src = `${mediaBase()}/stream.mjpg?crop=${crop ? "roi" : "none"}&t=${Date.now()}`;
+}
+$("cropRoi").onchange = (e) => { crop = e.target.checked; setStream(); };
+function viewRect() { return crop && state ? state.config.roi : [0, 0, 1, 1]; }
+function toView(x, y) { const [vx, vy, vw, vh] = viewRect(); return [(x - vx) / vw, (y - vy) / vh]; }
+function fromView(x, y) { const [vx, vy, vw, vh] = viewRect(); return [vx + x * vw, vy + y * vh]; }
+function draw() {
+  const cv = $("ov"), img = $("cam");
+  const w = img.clientWidth, h = img.clientHeight;
+  if (cv.width !== w * devicePixelRatio) { cv.width = w * devicePixelRatio; cv.height = h * devicePixelRatio; }
+  const g = cv.getContext("2d");
+  g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (!state || !w) return;
+  const P = (x, y) => { const [a, b] = toView(x, y); return [a * w, b * h]; };
+  const rect = (r, color, dash, text) => {
+    const [x0, y0] = P(r[0], r[1]), [x1, y1] = P(r[0] + r[2], r[1] + r[3]);
+    g.setLineDash(dash); g.strokeStyle = color; g.lineWidth = 2; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]);
+    if (text) { g.font = "600 13px sans-serif"; const tw = g.measureText(text).width; g.fillStyle = "rgba(0,0,0,.65)"; g.fillRect(x0, y0, tw + 10, 20); g.fillStyle = color; g.fillText(text, x0 + 5, y0 + 14); }
+  };
+  const grid = state.grid;
+  if (!crop && !(grid && grid.on)) rect(state.config.roi, "#4cc2ff", [6, 4], "机の範囲");
+  if (grid) {
+    grid.cells.forEach((q, k) => {
+      g.beginPath(); q.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath();
+      if (grid.occupied[k]) { g.fillStyle = "rgba(250,204,21,.18)"; g.fill(); }
+      g.setLineDash(grid.on ? [] : [5, 4]); g.strokeStyle = grid.on ? "#34d399" : "#9aa3b2"; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]);
+      const [cx, cy] = P(q.reduce((s, p) => s + p[0], 0) / 4, q.reduce((s, p) => s + p[1], 0) / 4);
+      const text = grid.names[k] || (grid.occupied[k] ? "カード" : "");
+      g.font = "600 11px sans-serif"; g.textAlign = "center";
+      g.fillStyle = "rgba(52,211,153,.9)"; g.fillText(`${Math.floor(k / grid.cols) + 1}-${k % grid.cols + 1}`, cx, cy - (text ? 7 : -4));
+      if (text) { g.font = "700 13px sans-serif"; g.fillStyle = "#facc15"; g.fillText(text, cx, cy + 10); }
+      g.textAlign = "start";
+    });
+  }
+  gridPts.forEach(([x, y], i) => {
+    const [a, b] = P(x, y);
+    g.fillStyle = "#34d399"; g.beginPath(); g.arc(a, b, 6, 0, 7); g.fill();
+    g.fillStyle = "#000"; g.font = "700 11px sans-serif"; g.textAlign = "center"; g.fillText(String(i + 1), a, b + 4); g.textAlign = "start";
+  });
+  state.config.zones.forEach((z, i) => rect(z.rect, ZONE_COLORS[i % ZONE_COLORS.length], [], z.name));
+  if (state.last_quad) {
+    g.beginPath(); state.last_quad.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); });
+    g.closePath(); g.strokeStyle = "#facc15"; g.lineWidth = 3; g.stroke();
+    if (state.last_text) {
+      const [a, b] = P(Math.min(...state.last_quad.map(p => p[0])), Math.min(...state.last_quad.map(p => p[1])));
+      g.font = "700 15px sans-serif"; const tw = g.measureText(state.last_text).width;
+      g.fillStyle = "rgba(0,0,0,.7)"; g.fillRect(a, b - 24, tw + 12, 22); g.fillStyle = "#facc15"; g.fillText(state.last_text, a + 6, b - 8);
+    }
+  }
+  if (drag) {
+    g.strokeStyle = mode === "roi" ? "#4cc2ff" : mode === "card" ? "#facc15" : "#c084fc"; g.lineWidth = 2; g.setLineDash([4, 3]);
+    g.strokeRect(drag.x0 * w, drag.y0 * h, (drag.x1 - drag.x0) * w, (drag.y1 - drag.y0) * h); g.setLineDash([]);
+  }
+}
+new ResizeObserver(draw).observe($("cam"));
+$("cam").onerror = () => { if (tab === "camera") setTimeout(setStream, 2000); };   // 映像が切れたら少し待ってつなぎ直す
+function setMode(m) {
+  mode = m;
+  for (const [id, mm] of [["mView", "view"], ["mRoi", "roi"], ["mZone", "zone"], ["mCard", "card"], ["mGrid", "grid"]]) $(id).classList.toggle("active", mm === m);
+  gridPts = []; draw();
+  $("ov").classList.toggle("drawing", m !== "view");
+  $("hint").textContent = {
+    view: "カードを置くと、切り出した形（黄色）と認識結果が表示されます。",
+    roi: "カードを置く机（デュエルデスク）の範囲をドラッグで囲んでください。ここだけを見て検知します。",
+    zone: "ゾーンにしたい範囲をドラッグで囲んでください。囲んだあとに名前を入れます。",
+    grid: "マス目の外枠の四隅を 左上→右上→右下→左下 の順にクリックしてください（だいたいでOK）。",
+    card: "机の上のカードを1枚、ぴったり囲んでください（「机だけ拡大」にすると囲みやすい）。これより極端に大きい/小さい変化はカードとみなしません。",
+  }[m];
+  if (m === "roi" && crop) { $("cropRoi").checked = crop = false; setStream(); }
+}
+$("mView").onclick = () => setMode("view");
+$("mRoi").onclick = () => setMode("roi");
+$("mZone").onclick = () => setMode("zone");
+$("mCard").onclick = () => setMode("card");
+$("btnAddZone").onclick = () => setMode("zone");
+$("mGrid").onclick = $("btnGridSet").onclick = () => setMode("grid");
+$("gridOn").onchange = run(async (e) => {
+  if (e.target.checked && !(state && state.grid)) { e.target.checked = false; throw new Error("先にマス目を設定してください"); }
+  await api("/api/config", { grid_on: e.target.checked }); toast(e.target.checked ? "マス目で検知します" : "マス目での検知をやめました（机の範囲で検知します）");
+});
+$("projGrid").onchange = run(async (e) => {
+  await api("/api/grid", { action: "project", show: e.target.checked, long: +$("gLong").value, short: +$("gShort").value });
+  toast(e.target.checked ? "ステージにマス目を映しました（ステージ画面をプロジェクター側で全画面にしてください）" : "マス目を消しました");
+});
+$("gridSquare").onchange = run(async (e) => {
+  await api("/api/grid", { action: "project", square: e.target.checked });
+  toast("マスの形を変えました。カードを全部どけてから「校正する」を押してください");
+});
+$("gridDark").onchange = run(async (e) => { await api("/api/grid", { action: "project", dark: e.target.checked }); });
+$("gridExtra").onchange = run(async (e) => { await api("/api/grid", { action: "project", extra: e.target.checked }); });
+$("gridLp").onchange = run(async (e) => {
+  await api("/api/grid", { action: "project", lp: e.target.checked });
+  toast("マス目の大きさが変わりました。カードを全部どけてから「校正する」を押してください");
+});
+$("btnGridAuto").onclick = run(async () => {
+  $("hint").textContent = "マス目を探しています…";
+  try {
+    const r = await api("/api/grid", { action: "auto", long: +$("gLong").value, short: +$("gShort").value });
+    toast(`マス目を設定しました（線を確認できたマス ${r.found}/${r.total}）`);
+  } finally { $("hint").textContent = ""; }
+  await refreshState();
+});
+$("btnGridEmpty").onclick = run(async () => { await api("/api/grid", { action: "empty" }); toast("空のマス目を覚え直しました"); });
+$("btnGridClear").onclick = run(async () => { if (confirm("マス目の設定を消しますか？")) await api("/api/grid", { action: "clear" }); });
+async function gridClick(x, y) {
+  gridPts.push(fromView(x, y)); draw();
+  if (gridPts.length < 4) { $("hint").textContent = `あと ${4 - gridPts.length} か所（左上→右上→右下→左下）`; return; }
+  const corners = gridPts.map(p => p.map(v => +v.toFixed(4)));
+  $("hint").textContent = "マス目を探しています…";
+  try {
+    const r = await api("/api/grid", { action: "calibrate", corners, long: +$("gLong").value, short: +$("gShort").value });
+    toast(`マス目を設定しました（線を確認できたマス ${r.found}/${r.total}）`);
+    setMode("view");
+  } catch (e) { gridPts = []; draw(); $("hint").textContent = "もう一度、四隅をクリックしてください。"; toast(e.message, true); }
+  await refreshState();
+}
+const ov = $("ov");
+function evPos(e) { const r = ov.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+ov.onpointerdown = (e) => { if (mode === "view") return; if (mode === "grid") { gridClick(...evPos(e)); return; } const [x, y] = evPos(e); drag = { x0: x, y0: y, x1: x, y1: y }; ov.setPointerCapture(e.pointerId); };
+ov.onpointermove = (e) => { if (!drag) return; [drag.x1, drag.y1] = evPos(e); draw(); };
+ov.onpointerup = run(async () => {
+  if (!drag) return;
+  const d = drag; drag = null; draw();
+  const [ax, ay] = fromView(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1));
+  const [bx, by] = fromView(Math.max(d.x0, d.x1), Math.max(d.y0, d.y1));
+  const r = [ax, ay, bx - ax, by - ay].map(v => +v.toFixed(4));
+  if (r[2] < 0.003 || r[3] < 0.003) return;
+  if (mode === "card") {
+    const [fw, fh] = (state.status.resolution || "1920x1080").split("x").map(Number);
+    const longPx = Math.round(Math.max(r[2] * fw, r[3] * fh));
+    const ratio = Math.max(r[2] * fw, r[3] * fh) / Math.min(r[2] * fw, r[3] * fh);
+    await api("/api/config", { card_long_px: longPx });
+    toast(`カードの大きさを覚えました: 長辺 ${longPx}px` + (Math.abs(ratio - 1.46) > 0.3 ? "（縦横比がカードと違います。囲み直すと正確になります）" : ""));
+    setMode("view");
+  } else if (mode === "roi") {
+    await api("/api/config", { roi: r }); toast("机の範囲を保存しました。何も置いていない状態を覚え直します");
+    setMode("view");
+  } else if (mode === "zone") {
+    const name = prompt("ゾーンの名前（例: 自分 モンスター1）");
+    if (!name) return;
+    await api("/api/config", { zones: [...state.config.zones, { name, rect: r }] }); toast(`ゾーン「${name}」を追加しました`);
+    setMode("view");
+  }
+  await refreshState();
+});
+$("btnResetBg").onclick = run(() => api("/api/action", { action: "reset_bg" }));
+
+// ---- ゾーン ----
+let zonesKey = "";
+function renderZones() {
+  const key = JSON.stringify(state.config.zones); if (key === zonesKey) return; zonesKey = key;
+  const box = $("zones"); box.innerHTML = state.config.zones.length ? "" : '<p class="note">ゾーンはまだありません。</p>';
+  state.config.zones.forEach((z, i) => {
+    const d = document.createElement("div");
+    d.innerHTML = `<span class="sw" style="background:${ZONE_COLORS[i % ZONE_COLORS.length]}"></span><span class="n"></span><button class="danger">削除</button>`;
+    d.querySelector(".n").textContent = z.name;
+    d.querySelector("button").onclick = run(async () => { await api("/api/config", { zones: state.config.zones.filter((_, j) => j !== i) }); await refreshState(); });
+    box.appendChild(d);
+  });
+}
+
+// ======== 状態の定期取得（上の帯・カメラ・設定・最後のカード） ========
+async function refreshState() {
+  state = await api("/api/state");
+  const s = state.status;
+  const cam = $("pCam");
+  cam.textContent = s.camera === "ok" ? `● カメラ ${state.config.device}: ${s.resolution}` : s.camera === "error" ? "● カメラ: エラー" : "● カメラ: 接続中";
+  cam.className = "pill " + (s.camera === "ok" ? "ok" : s.camera === "error" ? "err" : "warn");
+  $("pFps").textContent = `${s.fps} fps`;
+  $("pState").textContent = { IDLE: "待機中", MOVING: "動きあり", WARMUP: "準備中（机から手を離してください）" }[s.state] || s.state || "-";
+  const n = state.stage_clients || 0;
+  $("pStage").textContent = n ? `● ステージ ${n}` : "● ステージ 未接続"; $("pStage").className = "pill " + (n ? "ok" : "err");
+  $("pAuto").hidden = !state.auto_register;
+  if (state.auto_register) $("pAuto").textContent = `連続登録中: ${state.auto_register}`;
+  if (document.activeElement !== $("autoReg")) $("autoReg").checked = !!state.auto_register;
+  $("nocam").style.display = s.camera === "ok" ? "none" : "flex";
+  $("nocam").textContent = s.camera === "error" ? s.error + "（設定タブでカメラ番号を確認）" : "カメラに接続中…";
+  $("stats").textContent = `動き ${s.motion.toFixed(2)}%   変化 ${s.change.toFixed(2)}%   ${s.reject ? "見送り: " + ({ "too small": "小さすぎ", "too large": "大きすぎ（腕など）", "flicker": "ちらつき", "no change": "変化なし" }[s.reject] || s.reject) : ""}`;
+  if (state.last_warp_seq !== lastWarpSeq) {
+    lastWarpSeq = state.last_warp_seq;
+    if (lastWarpSeq > 0) { $("warp").src = "/api/last_warp.png?s=" + lastWarpSeq; $("warp").hidden = false; $("warpEmpty").hidden = true; }
+  }
+  $("lastText").textContent = state.last_text;
+  if (!$("tab-settings").contains(document.activeElement)) fillSettings();
+  renderZones();
+  if (document.activeElement !== $("gridOn")) $("gridOn").checked = !!state.config.grid_on;
+  if (document.activeElement !== $("projGrid")) $("projGrid").checked = !!state.config.proj_grid;
+  if (document.activeElement !== $("gridSquare")) $("gridSquare").checked = !!state.config.grid_square;
+  if (document.activeElement !== $("gridDark")) $("gridDark").checked = state.config.grid_dark ?? true;
+  if (document.activeElement !== $("gridExtra")) $("gridExtra").checked = state.config.grid_extra ?? true;
+  if (document.activeElement !== $("gridLp")) $("gridLp").checked = state.config.grid_lp ?? true;
+  if (!$("tab-grid").contains(document.activeElement)) [$("gLong").value, $("gShort").value] = state.config.grid_size;
+  if (state.grid) {
+    const k = state.grid.occupied.filter(Boolean).length;
+    $("gridInfo").textContent = `${state.grid.rows}×${state.grid.cols} マス、カードあり ${k}${state.grid.on ? "" : "（いまは検知に使っていません）"}`;
+  } else $("gridInfo").textContent = "マス目はまだ設定されていません。";
+  if (tab === "camera") draw();
+}
+(function poll() {   // カメラ・校正を開いている時は重ね描きのため速く
+  refreshState().catch(() => {}).finally(() => setTimeout(poll, tab === "camera" ? 400 : 1200));
+})();
+
+// ---- ログ（カメラ・校正の下） ----
+function logLine(ev, live = true) {
+  const d = document.createElement("div");
+  let cls = "", text = "";
+  switch (ev.type) {
+    case "placed": text = `置かれた（最後の動き→検知音 ${ev.system_ms}ms）`; break;
+    case "removed": text = "取られた" + (ev.zone ? ` / ${ev.zone}` : ""); break;
+    case "card":
+      if (ev.result === "unknown") { cls = "unknown"; text = `不明なカード（いちばん近い: ${ev.candidate} ${ev.score.toFixed(2)}）`; }
+      else {
+        cls = "card";
+        text = `${ev.label}  スコア ${ev.score.toFixed(2)}（2位 ${ev.second.toFixed(2)}）${ev.pose}${ev.zone ? " / " + ev.zone : ""}  認識 ${ev.recog_ms}ms`;
+        text += ev.result === "same-bgm" ? "  → 同じ BGM が再生中なので継続" : `  → 音 ${ev.sound || "なし"} / 映像 ${ev.video || "なし"}`;
+      }
+      if (!ev.aspect_ok) text += "  ※形がカードらしくない";
+      if (live) flash(ev.result === "unknown" ? "?" : ev.label);
+      break;
+    case "ignored": if (!$("showIgnored").checked) return; cls = "dim"; text = ev.text; break;
+    case "register": cls = "reg"; text = `登録しました: ${ev.file}`; break;
+    case "error": cls = "err"; text = ev.text; break;
+    case "info": text = ev.text; break;
+    case "roll": cls = "card"; text = ev.text; break;
+    case "lp": cls = ev.delta < 0 ? "err" : ev.delta > 0 ? "reg" : ""; text = "ライフ: " + ev.text; break;
+    default: return;
+  }
+  d.innerHTML = `<span class="t"></span><span class="${cls}"></span>`;
+  d.children[0].textContent = ev.time; d.children[1].textContent = text;
+  $("log").prepend(d);
+  while ($("log").children.length > 150) $("log").lastChild.remove();
+}
+function flash(text) { const f = $("flash"); f.textContent = text; f.classList.add("show"); clearTimeout(f._h); f._h = setTimeout(() => f.classList.remove("show"), 1800); }
+
+// ======== 演出・音（カードごとの割り当て） ========
+let media = { sounds: [], videos: [] }, cardList = [];
+async function loadCards() {
+  const data = await api("/api/cards");
+  media = data; cardList = data.cards;
+  $("cardNames").innerHTML = data.cards.map(c => `<option value="${esc(c.name)}">`).join("");
+  if (tab !== "fx") return;
+  const box = $("cards"); box.innerHTML = "";
+  if (!data.cards.length) box.innerHTML = '<p class="note">まだ登録されたカードはありません。「登録」タブから登録してください。</p>';
+  for (const c of data.cards) {
+    const el = document.createElement("div"); el.className = "cardrow";
+    const opt = (list, cur, auto) => [
+      `<option value="__auto__" ${cur === "__auto__" ? "selected" : ""}>自動（${esc(c.name)} という名前のファイル${auto ? "" : "・未配置"}）</option>`,
+      `<option value="" ${cur === null ? "selected" : ""}>なし</option>`,
+      ...list.map(n => `<option value="${esc(n)}" ${cur === n ? "selected" : ""}>${esc(n)}</option>`)].join("");
+    el.innerHTML = `
+      <div class="ctop"><span class="name"></span><button class="t fxbtn">▶ テスト</button></div>
+      <div class="thumbs">${c.files.slice(0, 8).map(f => `<div class="thumb"><img src="/cards/${encodeURIComponent(f)}" title="${esc(f)}" loading="lazy"></div>`).join("")}</div>
+      <div class="fxmap">
+        <span class="note">音</span><select class="s">${opt(media.sounds, c.effect.sound_setting, media.sounds.includes(c.name))}</select>
+        <span class="note">映像</span><select class="v">${opt(media.videos, c.effect.video_setting, media.videos.includes(c.name))}</select>
+      </div>
+      ${!c.effect.sound && !c.effect.video ? '<div class="missing">演出なし（音か映像を割り当てると、このカードで流れます）</div>' : ""}`;
+    el.querySelector(".name").textContent = `${c.label}（${c.files.length}枚）`;
+    const save = run(async () => { await api("/api/effect", { card: c.name, sound: el.querySelector(".s").value === "" ? null : el.querySelector(".s").value, video: el.querySelector(".v").value === "" ? null : el.querySelector(".v").value, gain: c.effect.gain }); toast("割り当てを保存しました"); loadCards(); });
+    el.querySelector(".s").onchange = save; el.querySelector(".v").onchange = save;
+    el.querySelector(".t").onclick = run(() => api("/api/action", { action: "test", card: c.name }));
+    box.appendChild(el);
+  }
+  applySafe();
+}
+$("btnFxTest").onclick = run(async () => { const r = await api("/api/action", { action: "test_summon" }); const C = state && state.grid ? state.grid.cols : 7; toast(`演出テスト: マス ${Math.floor(r.cell / C) + 1}-${r.cell % C + 1} ${r.name || "（カード名なし）"}`); });
+$("btnStage").onclick = () => window.open("/stage", "card-fx-stage", "width=960,height=540");
+$("btnOpenSounds").onclick = run(() => api("/api/action", { action: "open_folder", folder: "sounds" }));
+$("btnOpenVideos").onclick = run(() => api("/api/action", { action: "open_folder", folder: "videos" }));
+$("btnReload").onclick = run(() => api("/api/action", { action: "reload_media" }));
+
+// ======== 設定 ========
+function fillSettings() {
+  const c = state.config;
+  $("sDevice").value = String(c.device);
+  $("sRes").value = `${c.width}x${c.height}x${c.fps}`;
+  $("sMinArea").value = +(c.min_area * 100).toFixed(2);
+  $("sMinScore").value = c.min_score;
+  $("sCooldown").value = c.cooldown;
+  $("sCardPx").value = c.card_long_px;
+  $("sLpStart").value = c.lp_start;
+  $("sPinchLp").value = c.pinch_lp ?? 3000; $("sPinchUrl").value = c.pinch_url || "";
+}
+$("btnSave").onclick = run(async () => {
+  const [width, height, fps] = $("sRes").value.split("x").map(Number);
+  await api("/api/config", { device: +$("sDevice").value, width, height, fps, min_area: +$("sMinArea").value / 100, min_score: +$("sMinScore").value, cooldown: +$("sCooldown").value, card_long_px: +$("sCardPx").value, lp_start: +$("sLpStart").value, pinch_lp: +$("sPinchLp").value, pinch_url: $("sPinchUrl").value.trim() });
+  document.activeElement.blur(); toast("設定を保存しました");
+});
+$("btnReconnect").onclick = run(() => api("/api/action", { action: "restart_camera" }));
+$("btnRestart").onclick = run(async () => {
+  if (!confirm("アプリを再起動しますか？（BGM・映像は止まります。ライフはそのまま引き継ぎます）")) return;
+  await api("/api/action", { action: "restart_app" });
+  toast("再起動しています…数秒で自動でつなぎ直します");
+});
+$("btnPinchTest").onclick = run(() => api("/api/action", { action: "pinch_test", on: true }));
+$("btnPinchStop").onclick = run(() => api("/api/action", { action: "pinch_test", on: false }));
+
+// ======== 登録: 最後に置いたカード・種類を教える・連続登録 ========
+$("btnReg").onclick = run(async () => {
+  const name = $("regName").value.trim(); if (!name) throw new Error("カード名を入れてください");
+  const r = await api("/api/register", { name }); toast(`登録しました: ${r.file}`); loadLibrary();
+});
+$("btnBack").onclick = () => { $("regName").value = "_back"; };
+$("autoReg").onchange = run(async (e) => {
+  const name = e.target.checked ? $("regName").value.trim() : "";
+  if (e.target.checked && !name) { e.target.checked = false; throw new Error("先にカード名を入れてください"); }
+  try { await api("/api/auto_register", { name }); } catch (err) { e.target.checked = !e.target.checked; throw err; }
+  toast(name ? `「${name}」の連続登録を開始。カードを置き方を変えて何回か置いてください` : "連続登録を終了しました");
+});
+document.querySelectorAll("button.teach").forEach(b => b.onclick = run(async () => {
+  await api("/api/action", { action: "teach_type", type: b.dataset.type });
+  toast(`この色を「${b.textContent}」として覚えました`);
+}));
+
+// ======== 登録: 受け箱（種類ごと・似た画像の山） ========
+const unticked = new Set();     // 外した画像（ぶれ・指）。描き直しても覚えておく
+const stackNames = {};
+const stackFlip = {};           // 山ごとに「上下を入れ替え」を押したか（自動の向きを反対にする）          // 山ごとに入れかけの名前（山のいちばん古い画像の id で覚える）
+let ibData = null, ibTimer = null;
+$("ibThr").oninput = () => { $("ibThrV").textContent = (+$("ibThr").value).toFixed(2); };
+$("ibThr").onchange = () => loadInbox();
+$("ibUnknown").onchange = () => renderInbox();
+$("ibReload").onclick = () => loadInbox();
+async function loadInbox() {
+  try { ibData = await api("/api/inbox?thr=" + (+$("ibThr").value).toFixed(2)); renderInbox(); }
+  catch (e) { $("inbox").innerHTML = `<p class="empty-note">受け箱を読めませんでした: ${esc(e.message)}</p>`; }
+}
+function inboxSoon() { clearTimeout(ibTimer); ibTimer = setTimeout(() => { if (tab === "register" && !$("inbox").contains(document.activeElement)) loadInbox(); }, 1500); }
+function renderInbox() {
+  if (!ibData) return;
+  const onlyUnk = $("ibUnknown").checked;
+  let total = 0, html = "";
+  for (const g of ibData.groups) {
+    const stacks = g.stacks.filter(s => !onlyUnk || s.unknown);
+    if (!stacks.length) continue;
+    const n = stacks.reduce((a, s) => a + s.items.length, 0); total += n;
+    html += `<div class="ghead"><span class="kind k-${esc(g.kind)}">${esc(g.kind)}</span><span class="note">${n} 枚・${stacks.length} 山</span></div>`;
+    for (const s of stacks) {
+      const key = s.items[s.items.length - 1].id;
+      const back = g.kind === "裏向き";
+      // 裏向きの山も、暗いカードを裏向きと間違えていることがあるので名前を入れて表向きで登録できる（そのままなら _back）
+      const val = stackNames[key] ?? (back ? "_back" : (s.suggest ?? ""));
+      const near = s.near && s.near !== "_back" ? s.near : "";
+      html += `<div class="stack${ibSel.has(key) ? " sel" : ""}" data-key="${esc(key)}">
+        <div class="info" draggable="true" title="ドラッグしてゴミ箱へ（選んだ山はまとめて）。⌘/Shift+クリックで選ぶ"><b>${s.items.length} 枚</b>　最新 ${esc((s.t || "").slice(5, 16))}　${s.suggest ? `認識: <b>${esc(s.suggest)}</b>` : near ? `近い登録カード: ${esc(near)}` : "名前は分からなかった"}</div>
+        <div class="sbody"><div class="ithumbs">${s.items.map(it => `<div class="it${unticked.has(it.id) ? " off" : ""}" data-id="${esc(it.id)}" data-flip="${it.flip ? 1 : 0}" title="${esc(it.time)}　マス ${esc(it.cell_name || "")} ${esc(it.zone || "")}　${esc(it.recognized ? (it.name || "裏向き") : "不明")}（${(+it.score || 0).toFixed(2)}）。押すと外す・戻す">
+            <img src="/api/inbox/art/${encodeURIComponent(it.id)}.png?f=${(!!it.flip !== !!stackFlip[key]) ? 1 : 0}" loading="lazy"><span class="tick">✓</span><span class="sc">${(+it.score || 0).toFixed(2)}</span>
+            <button class="x" title="この1枚を捨てる">×</button></div>`).join("")}</div>
+        <div class="act">
+          <input class="nm" list="cardNames" data-near="${esc(near)}" placeholder="${near ? "例: " + esc(near) + "（Tab で入れる）" : "カード名"}" value="${esc(val)}"
+                 title="${back ? "裏向きなら _back のまま。暗いカードを裏向きと間違えていたら、名前を入れて表向きで登録" : near ? "Tab で「" + esc(near) + "」を入れる" : ""}">
+          <button class="primary reg">まとめて登録</button>
+          <button class="danger drop">山ごと捨てる</button>
+          <button class="flipb" title="絵が上下逆なら押す（この向きで登録します）" style="grid-column:1 / -1">↕ 上下を入れ替える</button>
+        </div></div></div>`;
+    }
+  }
+  $("ibCount").textContent = `${total} 枚`;
+  const live = new Set(ibData.groups.flatMap(g => g.stacks.map(s => s.items[s.items.length - 1].id)));
+  for (const k of [...ibSel]) if (!live.has(k)) ibSel.delete(k);
+  queueMicrotask(selNote);
+  $("inbox").innerHTML = html || '<p class="empty-note">受け箱は空です。マス目でカードを置くと、ここにたまります。</p>';
+}
+// 名前欄で Tab: 空なら（裏向きの山は _back のままなら）例の名前（近い登録カード）を入れる
+$("inbox").addEventListener("keydown", e => {
+  const inp = e.target;
+  // 名前欄で Enter: その山を「まとめて登録」（日本語入力の変換を確定する Enter は除く）
+  if (e.key === "Enter" && inp.classList.contains("nm") && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    inp.closest(".stack").querySelector("button.reg")?.click();
+    return;
+  }
+  if (e.key !== "Tab" || e.shiftKey || !inp.classList.contains("nm")) return;
+  const near = inp.dataset.near, v = inp.value.trim();
+  if (!near || (v && v !== "_back")) return;
+  e.preventDefault();
+  inp.value = near; stackNames[inp.closest(".stack").dataset.key] = near;
+  inp.setSelectionRange(near.length, near.length);
+});
+$("inbox").addEventListener("input", e => {
+  if (e.target.classList.contains("nm")) stackNames[e.target.closest(".stack").dataset.key] = e.target.value;
+});
+$("inbox").addEventListener("click", run(async (e) => {
+  const st = e.target.closest(".stack"); if (!st) return;
+  const it = e.target.closest(".it");
+  if (e.target.classList.contains("x") && it) {   // 1枚だけ捨てる
+    e.stopPropagation();
+    await api("/api/inbox/discard", { ids: [it.dataset.id] }); toast("1枚捨てました"); loadInbox(); return;
+  }
+  if (it) {   // 押すと外す・戻す
+    const id = it.dataset.id;
+    unticked.has(id) ? unticked.delete(id) : unticked.add(id);
+    it.classList.toggle("off", unticked.has(id)); return;
+  }
+  const ids = [...st.querySelectorAll(".it")].map(x => x.dataset.id);
+  if (e.target.classList.contains("drop")) {   // 確かめずに捨てる（下の「元に戻す」で戻せる）
+    await trashStacks([st.dataset.key]); return;
+  }
+  if (e.target.classList.contains("flipb")) {
+    stackFlip[st.dataset.key] = !stackFlip[st.dataset.key]; renderInbox(); return;
+  }
+  if (e.target.classList.contains("reg")) {
+    const name = st.querySelector("input.nm").value.trim();
+    if (!name) throw new Error("カード名を入れてください");
+    const use = ids.filter(id => !unticked.has(id));
+    if (!use.length) throw new Error("登録する画像がありません（✓ の付いた画像を登録します）");
+    const exists = cardList.some(c => c.name === name);
+    if (safe) {   // 見るだけの起動: 書かずに、付くファイル名だけ確かめる
+      const r = await api("/api/inbox/register", { name, ids: use, flips: flipsOf(st, use), dry_run: true });
+      toast(`（試しに）${r.files.join("、")} として登録します`); return;
+    }
+    // 確かめずに登録する（同じ名前があれば見本に足す）。押したらすぐ画面から山を消し、登録と一覧の読み直しは後ろで
+    const flips = flipsOf(st, use), key = st.dataset.key, gone = new Set(use);
+    st.remove();
+    if (ibData) for (const g of ibData.groups)   // 読み直しが来る前に描き直しても、登録した画像が戻らないように
+      g.stacks = g.stacks.map(s2 => ({ ...s2, items: s2.items.filter(it => !gone.has(it.id)) })).filter(s2 => s2.items.length);
+    use.forEach(id => unticked.delete(id)); delete stackNames[key];
+    toast(`${use.length} 枚を「${name}」に登録しています…`);
+    try {
+      const r = await api("/api/inbox/register", { name, ids: use, flips });   // 上を向けて保存
+      toast(`${use.length} 枚を「${name}」${exists ? "の見本に足しました" : "として登録しました"}（${r.files.join("、")}）`);
+    } catch (err) {
+      loadInbox();   // 失敗したら山を戻す
+      throw err;
+    }
+    loadCards(); loadInbox(); loadLibrary();
+  }
+}));
+
+// 登録する画像それぞれを 180° 回すか（自動の向き × 山の「上下を入れ替える」）
+function flipsOf(st, ids) {
+  const inv = !!stackFlip[st.dataset.key];
+  return ids.map(id => (st.querySelector(`.it[data-id="${CSS.escape(id)}"]`)?.dataset.flip === "1") !== inv);
+}
+// ---- 山をまとめて捨てる: 囲んで選ぶ・⌘/Shift+クリック・ゴミ箱へドラッグ・Delete キー。捨てたものは元に戻せる ----
+const ibSel = new Set();   // 選んだ山（山の key）
+function selNote() {
+  document.querySelectorAll("#inbox .stack").forEach(st => st.classList.toggle("sel", ibSel.has(st.dataset.key)));
+  const n = ibSel.size;
+  $("ibSelN").textContent = n ? `選んだ山: ${n}（${selIds().length} 枚）` : "";
+  $("ibDropSel").style.display = n ? "" : "none";
+  $("ibTrash").classList.toggle("armed", n > 0);
+}
+function stackIds(st) { return [...st.querySelectorAll(".it")].map(x => x.dataset.id); }
+function selIds() {
+  return [...document.querySelectorAll("#inbox .stack")].filter(st => ibSel.has(st.dataset.key)).flatMap(stackIds);
+}
+let lastTrash = null;
+async function trashStacks(keys) {
+  const sts = [...document.querySelectorAll("#inbox .stack")].filter(st => keys.includes(st.dataset.key));
+  const ids = sts.flatMap(stackIds);
+  if (!ids.length) return;
+  sts.forEach(st => st.remove());   // 押したらすぐ画面から消す（捨てるのは後ろで。失敗したら一覧を読み直す）
+  keys.forEach(k => ibSel.delete(k)); selNote();
+  try { await api("/api/inbox/discard", { ids, trash: true }); }
+  catch (e) { loadInbox(); throw e; }
+  lastTrash = ids;
+  $("ibUndoMsg").textContent = `${sts.length} 山（${ids.length} 枚）を捨てました`;
+  const u = $("ibUndo"); u.classList.add("show"); clearTimeout(u._h); u._h = setTimeout(() => u.classList.remove("show"), 12000);
+  loadInbox();
+}
+$("ibUndoBtn").onclick = run(async () => {
+  if (!lastTrash) return;
+  const r = await api("/api/inbox/restore", { ids: lastTrash });
+  lastTrash = null; $("ibUndo").classList.remove("show");
+  toast(`${r.restored} 枚を戻しました`); loadInbox();
+});
+$("ibDropSel").onclick = run(() => trashStacks([...ibSel]));
+document.addEventListener("keydown", e => {
+  if (tab !== "register" || !ibSel.size || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); run(() => trashStacks([...ibSel]))(); }
+  if (e.key === "Escape") { ibSel.clear(); selNote(); }
+});
+// ⌘/Shift+クリック（山の見出し・余白）で選ぶ・外す
+$("inbox").addEventListener("click", e => {
+  const st = e.target.closest(".stack");
+  if (!st || !(e.metaKey || e.ctrlKey || e.shiftKey) || e.target.closest(".it, input, button")) return;
+  e.stopImmediatePropagation();
+  ibSel.has(st.dataset.key) ? ibSel.delete(st.dataset.key) : ibSel.add(st.dataset.key); selNote();
+}, true);
+// 囲んで選ぶ: 画像・入力・ボタン・見出し（ドラッグで運ぶ所）以外から押してドラッグ
+$("inbox").addEventListener("pointerdown", e => {
+  if (e.button !== 0 || e.target.closest(".it, input, button, .info, a, label")) return;
+  const x0 = e.clientX, y0 = e.clientY, band = $("rband"), add = e.shiftKey || e.metaKey || e.ctrlKey;
+  const base = add ? new Set(ibSel) : new Set();
+  let moved = false;
+  const move = ev => {
+    const x1 = ev.clientX, y1 = ev.clientY;
+    if (!moved && Math.hypot(x1 - x0, y1 - y0) < 6) return;
+    moved = true;
+    const l = Math.min(x0, x1), t = Math.min(y0, y1), r = Math.max(x0, x1), b = Math.max(y0, y1);
+    Object.assign(band.style, { display: "block", left: l + "px", top: t + "px", width: (r - l) + "px", height: (b - t) + "px" });
+    ibSel.clear(); base.forEach(k => ibSel.add(k));
+    for (const st of document.querySelectorAll("#inbox .stack")) {
+      const q = st.getBoundingClientRect();
+      if (q.right > l && q.left < r && q.bottom > t && q.top < b) ibSel.add(st.dataset.key);
+    }
+    selNote();
+  };
+  const up = () => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+    band.style.display = "none";
+    if (!moved && !add && !e.target.closest(".stack")) { ibSel.clear(); selNote(); }   // 余白をクリック: 選ぶのをやめる
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
+});
+// 見出しをつかんでゴミ箱へ（選んだ山の1つをつかむと、選んだ山をまとめて）
+let dragKeys = null;
+$("inbox").addEventListener("dragstart", e => {
+  const st = e.target.closest?.(".stack"); if (!st || !e.target.classList?.contains("info")) return;
+  const k = st.dataset.key;
+  dragKeys = ibSel.has(k) ? [...ibSel] : [k];
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragKeys.join(","));
+  document.querySelectorAll("#inbox .stack").forEach(x => x.classList.toggle("dragging", dragKeys.includes(x.dataset.key)));
+  $("ibTrash").classList.add("armed");
+});
+$("inbox").addEventListener("dragend", () => {
+  dragKeys = null; document.querySelectorAll("#inbox .stack.dragging").forEach(x => x.classList.remove("dragging"));
+  $("ibTrash").classList.remove("over"); selNote();
+});
+const trash = $("ibTrash");
+trash.addEventListener("dragover", e => { if (dragKeys) { e.preventDefault(); trash.classList.add("over"); } });
+trash.addEventListener("dragleave", () => trash.classList.remove("over"));
+trash.addEventListener("drop", e => {
+  e.preventDefault(); trash.classList.remove("over");
+  const keys = dragKeys; dragKeys = null;
+  if (keys) run(() => trashStacks(keys))();
+});
+
+// ======== 登録: 登録したカード（種類ごと） ========
+async function loadLibrary() {
+  let data;
+  try { data = await api("/api/library"); } catch (e) { $("library").innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+  let n = 0, files = 0, html = "";
+  const v = Date.now();   // 名前を変えた・消した後も古い画像を出さない
+  for (const g of data.groups) {
+    html += `<div class="ghead"><span class="kind k-${esc(g.kind)}">${esc(g.kind)}</span><span class="note">${g.cards.length} 種類</span></div>`;
+    for (const c of g.cards) {
+      n++; files += c.files.length;
+      html += `<div class="libcard" data-name="${esc(c.name)}" data-label="${esc(c.label)}">
+        <div class="ctop"><span class="name">${esc(c.label)}${c.name === "_back" ? " <span class='note'>(_back)</span>" : ""}</span><span class="note">${c.files.length}枚</span>
+          <button class="t fxbtn" title="このカードの音・映像を流す">▶ テスト</button>
+          ${c.name === "_back" ? "" : '<button class="ren">名前を変える</button>'}
+          <button class="danger del">全部削除</button></div>
+        <div class="thumbs">${c.files.map(f => `<div class="thumb"><img src="/cards/${encodeURIComponent(f)}?v=${v}" title="${esc(f)}" loading="lazy"><button class="x" data-f="${esc(f)}" title="この1枚を削除">×</button></div>`).join("")}</div>
+      </div>`;
+    }
+  }
+  $("libCount").textContent = `${n} 種類・${files} 枚`;
+  $("library").innerHTML = html || '<p class="empty-note">まだ登録されたカードはありません。</p>';
+  applySafe();
+}
+$("library").addEventListener("click", run(async (e) => {
+  const lc = e.target.closest(".libcard"); if (!lc) return;
+  const name = lc.dataset.name, lab = lc.dataset.label;
+  if (e.target.classList.contains("t")) { await api("/api/action", { action: "test", card: name }); return; }
+  if (e.target.classList.contains("x")) {
+    const f = e.target.dataset.f;
+    if (!confirm(`登録画像 ${f} を削除しますか？（assets/cards から消えます）`)) return;
+    await api("/api/cards/delete", { name, file: f }); toast(`${f} を削除しました`);
+  } else if (e.target.classList.contains("del")) {
+    if (!confirm(`「${lab}」の登録画像を全部削除しますか？（assets/cards から消えます）`)) return;
+    await api("/api/cards/delete", { name }); toast(`${lab} を削除しました`);
+  } else if (e.target.classList.contains("ren")) {
+    const nn = (prompt(`「${lab}」の新しい名前（同じ名前があれば、その見本に足します）`, name) || "").trim();
+    if (!nn || nn === name) return;
+    if (!confirm(`「${lab}」を「${nn}」に変えますか？（assets/cards のファイル名が変わります）`)) return;
+    await api("/api/cards/rename", { name, new: nn }); toast(`名前を「${nn}」に変えました`);
+  } else return;
+  await loadCards(); loadLibrary();
+}));
+
+// ======== 見るだけの起動 ========
+function applySafe() {
+  if (!safe) return;
+  document.querySelectorAll(".fxbtn").forEach(b => { b.disabled = true; b.title = "見るだけの起動なので押せません"; });
+}
+
+// ======== 通知（SSE） ========
+let everOpened = false, bootId = null;
+function connectEvents() {
+  const es = new EventSource("/events?client=panel");
+  es.onopen = () => {
+    // アプリが新しく起動していたら、画面ごと読み込み直す（新しい版の画面にするため）
+    fetch("/api/state").then(r => r.json()).then(st => {
+      if (bootId && st.boot !== bootId) location.reload();
+      bootId = st.boot;
+    }).catch(() => {});
+    // アプリを再起動した後のつなぎ直しなら、カメラ映像・状態も取り直す（映像の接続は自動では戻らない）
+    if (everOpened) refreshState().then(() => { setStream(); loadCards(); }).catch(() => {});
+    everOpened = true;
+  };
+  es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    logLine(ev);
+    if (ev.type === "register" || (ev.type === "info" && /削除|読み込み直し/.test(ev.text))) { loadCards(); if (tab === "register") loadLibrary(); }
+    if (ev.type === "info" && /カメラ/.test(ev.text)) setStream();
+    if (ev.type === "card" && tab === "register") inboxSoon();
+    if (tab === "history" && ["card", "removed", "ignored", "info"].includes(ev.type)) { clearTimeout(histTimer); histTimer = setTimeout(loadHistory, 300); }
+  };
+  es.onerror = () => { es.close(); setTimeout(connectEvents, 2000); };
+}
+
+(async () => {
+  try { safe = !!(await api("/api/ui_flags")).safe; } catch {}
+  $("safeBanner").hidden = !safe;
+  applySafe();
+  try { (await api("/api/history")).forEach(ev => logLine(ev, false)); } catch {}
+  await refreshState().catch(() => {});
+  await loadCards().catch(() => {});
+  showTab(location.hash.slice(1) || "board");
+  connectEvents();
+})();
+</script>
+</body>
+</html>
