@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 640" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" fill="#1f2937" role="img" aria-label="カメラとプロジェクターの取り付け位置。左は手前から、右は横から見た図">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="360.0" y="60" font-size="22" text-anchor="middle" fill="#1f2937" font-weight="700">手前（プレイヤー側）から見た図</text>
+<rect x="144" y="110.0" width="12" height="420.0" rx="4" fill="#a8a29e" />
+<rect x="564.0" y="110.0" width="12" height="420.0" rx="4" fill="#a8a29e" />
+<rect x="144" y="100.0" width="432.0" height="12" rx="4" fill="#a8a29e" />
+<rect x="156" y="205.2" width="408.0" height="10" rx="4" fill="#a8a29e" />
+<rect x="130" y="530" width="460.0" height="14" rx="4" fill="#78716c" />
+<rect x="326.0" y="118.59999999999997" width="68" height="44" rx="8" fill="#d97706" />
+<text x="406.0" y="148.59999999999997" font-size="18" text-anchor="start" fill="#d97706" font-weight="700">プロジェクター</text>
+<rect x="334.0" y="215.2" width="52" height="24" rx="8" fill="#2563eb" />
+<text x="398.0" y="237.2" font-size="18" text-anchor="start" fill="#2563eb" font-weight="700">カメラ</text>
+<text x="166" y="140.0" font-size="16" text-anchor="start" fill="#57534e" font-weight="400">屋根の梁</text>
+<text x="166" y="235.2" font-size="16" text-anchor="start" fill="#57534e" font-weight="400">カメラ用の梁</text>
+<line x1="114" y1="110.0" x2="114" y2="530" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="104" y="326.0" font-size="18" text-anchor="end" fill="#1f2937" font-weight="400">柱</text>
+<text x="104" y="350.0" font-size="18" text-anchor="end" fill="#1f2937" font-weight="400">100cm</text>
+<line x1="150" y1="570" x2="570.0" y2="570" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="360.0" y="596" font-size="18" text-anchor="middle" fill="#1f2937" font-weight="400">机の横幅 100cm</text>
+<text x="913.9" y="60" font-size="22" text-anchor="middle" fill="#1f2937" font-weight="700">横から見た図</text>
+<polygon points="812,162.59999999999997 804,530 1027.8,530" fill="#d97706" opacity=".13"/><polygon points="814,231.2 796,530 1035.8,530" fill="#2563eb" opacity=".10"/><line x1="812" y1="162.59999999999997" x2="913.9" y2="526" stroke="#d97706" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="921.9" y1="526" x2="820" y2="233.2" stroke="#2563eb" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<rect x="784" y="110.0" width="12" height="420.0" rx="4" fill="#a8a29e" />
+<rect x="1031.8" y="110.0" width="12" height="420.0" rx="4" fill="#a8a29e" />
+<rect x="784" y="100.0" width="259.79999999999995" height="12" rx="4" fill="#a8a29e" />
+<rect x="768" y="530" width="291.79999999999995" height="14" rx="4" fill="#78716c" />
+<g transform="rotate(-17 804 140.59999999999997)"><rect x="784" y="122.59999999999997" width="42" height="40" rx="8" fill="#d97706" />
+</g><g transform="rotate(-22 804 223.2)"><rect x="792" y="211.2" width="34" height="20" rx="7" fill="#2563eb" />
+</g><text x="850" y="146.59999999999997" font-size="18" text-anchor="start" fill="#d97706" font-weight="700">プロジェクター</text>
+<text x="850" y="170.59999999999997" font-size="15" text-anchor="start" fill="#d97706" font-weight="400">下向きに付けて傾ける</text>
+<text x="852" y="223.2" font-size="18" text-anchor="start" fill="#2563eb" font-weight="700">カメラ</text>
+<text x="852" y="246.2" font-size="15" text-anchor="start" fill="#2563eb" font-weight="400">ヒンジで机に向ける</text>
+<line x1="1077.8" y1="122.59999999999997" x2="1077.8" y2="530" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1087.8" y="332.29999999999995" font-size="18" text-anchor="start" fill="#1f2937" font-weight="400">97cm</text>
+<line x1="1165.8" y1="219.2" x2="1165.8" y2="530" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1175.8" y="380.6" font-size="18" text-anchor="start" fill="#1f2937" font-weight="400">74cm</text>
+<line x1="965" y1="122.59999999999997" x2="1085.8" y2="122.59999999999997" stroke="#d1d5db" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="965" y1="217.2" x2="1173.8" y2="217.2" stroke="#d1d5db" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="1225" y="622" font-size="15" text-anchor="end" fill="#57534e" font-weight="400">高さは、机の面から取り付けボルトの位置まで</text>
+<line x1="790" y1="570" x2="1037.8" y2="570" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="913.9" y="596" font-size="18" text-anchor="middle" fill="#1f2937" font-weight="400">奥行き 59cm</text>
+<text x="776" y="518" font-size="16" text-anchor="end" fill="#57534e" font-weight="400">手前</text>
+</svg>

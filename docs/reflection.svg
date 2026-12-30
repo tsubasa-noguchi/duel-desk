@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 520" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif" fill="#1f2937" role="img" aria-label="真上どうしだと反射した光がカメラに入り、斜めだと反対側へ逃げる">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="310" y="54" font-size="24" text-anchor="middle" fill="#b91c1c" font-weight="700">✕ どちらも真上</text>
+<text x="930" y="54" font-size="24" text-anchor="middle" fill="#15803d" font-weight="700">○ どちらも手前から斜め</text>
+<rect x="90" y="420" width="440" height="14" rx="4" fill="#78716c" />
+<rect x="710" y="420" width="440" height="14" rx="4" fill="#78716c" />
+<rect x="265" y="413" width="90" height="7" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+<rect x="885" y="413" width="90" height="7" rx="2" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
+<g transform="rotate(0 285 130)"><rect x="252.0" y="109.0" width="66" height="42" rx="8" fill="#d97706" />
+</g><g transform="rotate(0 350 180)"><rect x="326.0" y="168.0" width="48" height="24" rx="8" fill="#2563eb" />
+</g><text x="240" y="136" font-size="17" text-anchor="end" fill="#d97706" font-weight="700">プロジェクター</text>
+<text x="384" y="186" font-size="17" text-anchor="start" fill="#2563eb" font-weight="700">カメラ</text>
+<line x1="290" y1="154" x2="308" y2="408" stroke="#d97706" stroke-width="4" marker-end="url(#a)"/>
+<line x1="314" y1="408" x2="346" y2="198" stroke="#dc2626" stroke-width="4" marker-end="url(#a)"/>
+<text x="362" y="310" font-size="17" text-anchor="start" fill="#b91c1c" font-weight="400">反射した光が</text>
+<text x="362" y="334" font-size="17" text-anchor="start" fill="#b91c1c" font-weight="400">そのままカメラへ</text>
+<text x="310" y="474" font-size="19" text-anchor="middle" fill="#b91c1c" font-weight="700">カードが真っ白に写る</text>
+<g transform="rotate(-30 760 130)"><rect x="727.0" y="109.0" width="66" height="42" rx="8" fill="#d97706" />
+</g><g transform="rotate(-42 748 232)"><rect x="724.0" y="220.0" width="48" height="24" rx="8" fill="#2563eb" />
+</g><text x="806" y="124" font-size="17" text-anchor="start" fill="#d97706" font-weight="700">プロジェクター</text>
+<text x="716" y="238" font-size="17" text-anchor="end" fill="#2563eb" font-weight="700">カメラ</text>
+<line x1="774" y1="152" x2="924" y2="408" stroke="#d97706" stroke-width="4" marker-end="url(#a)"/>
+<line x1="934" y1="408" x2="1084" y2="150" stroke="#dc2626" stroke-width="4" marker-end="url(#a)"/>
+<line x1="914" y1="408" x2="768" y2="250" stroke="#2563eb" stroke-width="3" marker-end="url(#a)" stroke-dasharray="7 5"/>
+<text x="1040" y="310" font-size="17" text-anchor="start" fill="#b91c1c" font-weight="400">反射した光は</text>
+<text x="1040" y="334" font-size="17" text-anchor="start" fill="#b91c1c" font-weight="400">反対側へ逃げる</text>
+<text x="930" y="474" font-size="19" text-anchor="middle" fill="#15803d" font-weight="700">カードの絵が写る</text>
+</svg>
