@@ -14,7 +14,7 @@
 <line x1="360.0" y1="166.59999999999997" x2="360.0" y2="285.2" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 4"/>
 <line x1="414.6" y1="243.2" x2="414.6" y2="285.2" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 4"/>
 <line x1="360.0" y1="275.2" x2="414.6" y2="275.2" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
-<text x="426.6" y="281.2" font-size="17" text-anchor="start" fill="#1f2937" font-weight="400">横に約13cm</text>
+<text x="426.6" y="281.2" font-size="17" text-anchor="start" fill="#1f2937" font-weight="400">右に約13cm</text>
 <text x="166" y="140.0" font-size="16" text-anchor="start" fill="#57534e" font-weight="400">屋根の梁</text>
 <text x="166" y="235.2" font-size="16" text-anchor="start" fill="#57534e" font-weight="400">カメラ用の梁</text>
 <line x1="114" y1="110.0" x2="114" y2="530" stroke="#6b7280" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
