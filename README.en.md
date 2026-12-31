@@ -7,6 +7,8 @@ Built with a projector I already had at home and a webcam that cost about 2,000 
 
 **Video**: https://x.com/tbs_noguchi/status/2138117940927217691
 
+![The projected board, seen from behind the camera](docs/photos/board.jpg)
+
 ## What it does
 
 - Recognizes the cards you place and plays effects and sounds for summons, spells, traps, fusions and rituals
@@ -32,6 +34,8 @@ Built with a projector I already had at home and a webcam that cost about 2,000 
 | Google Chrome | Installed in `/Applications`. Used to display the board |
 | ffmpeg | Only if you want to use the audio of video files (`brew install ffmpeg`) |
 | Desk and frame | My desk is 100 cm × 59 cm, with a 100 cm post at each corner to hold the camera and projector |
+| (Optional) blackout sheet | Hung on the sides of the frame. I used a [blackout window sheet](https://www.amazon.co.jp/dp/B0D6788GN3) |
+| (Optional) white cloth | Laid on the desk as a screen. I used a [100 × 150 cm photo backdrop](https://www.amazon.co.jp/dp/B0CTKK3ZKZ) |
 
 The links only show what I used (they are not affiliate links). Similar models will probably work, but I have not tried any.
 
@@ -59,6 +63,12 @@ This is how they are mounted on my desk.
 
 ![Mounting positions of the camera and projector](docs/setup.en.svg)
 
+| Overview | From the side (the desk is on the left) |
+|---|---|
+| ![Overview](docs/photos/overview.jpg) | ![From the side](docs/photos/side.jpg) |
+| **From above, near side** | **Camera mount (bolted to the beam)** |
+| ![From above](docs/photos/mount.jpg) | ![Camera mount](docs/photos/camera-bolt.jpg) |
+
 1. Put a 100 cm post at each corner of the desk and build a frame
 2. Mount the projector facing down on the top beam on the player's side (centered, **97 cm** above the desk). Tilt it until the image fits the desk, then square it up with keystone correction
 3. At the projector's height the camera would be too far away, so add another beam a little lower on the same side and mount the camera there (**74 cm** above the desk, about 13 cm to the right of the projector). Watch the camera image and use a hinge to aim it so the whole desk is in view
@@ -76,6 +86,10 @@ If your dimensions are different, move things little by little: too much tilt di
 4. Place cards on the grid one at a time. The cropped images collect in the inbox under 「登録」 (*Register*)
 5. Remove blurry images, enter the card name, and press 「まとめて登録」 (*Register all*)
 6. Register the card back under the name `_back`
+
+When calibration works, the detected grid appears in green over the camera image.
+
+![The desk as the camera sees it, with the detected grid in green](docs/photos/camera-view.jpg)
 
 - Use the official **Japanese** card name to get ATK display and special effects (see `src/card_fx/static/carddb.json` for the supported cards; it also lists English names)
 - Registering several images of the same card in different places and orientations makes recognition more stable

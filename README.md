@@ -9,6 +9,8 @@
 
 > *A DIY duel table: a cheap webcam recognizes the cards you place, and a projector plays summon effects, tracks life points and runs battles. You register your own cards. macOS only for now; UI is in Japanese. Unofficial fan project.*
 
+![机に映した盤面を、カメラの後ろから見たところ](docs/photos/board.jpg)
+
 ## できること
 
 - 置いたカードを見分けて、召喚・魔法・罠・融合・儀式の演出と音を出す
@@ -33,6 +35,8 @@
 | Google Chrome | `/Applications` に入れておく。盤面の表示に使う |
 | ffmpeg | 映像ファイルの音を使う時だけ（`brew install ffmpeg`） |
 | 机とやぐら | 使った机は 100cm × 59cm。四隅に高さ 100cm の柱を立てて、カメラとプロジェクターを固定 |
+| （あると快適）暗幕 | やぐらの横に張る。使ったのは[窓用の遮光シート](https://www.amazon.co.jp/dp/B0D6788GN3) |
+| （あると快適）白い布 | 机に敷いて映す。使ったのは[撮影用の背景布 100×150cm](https://www.amazon.co.jp/dp/B0CTKK3ZKZ) |
 
 商品のリンクは、使ったものを示すためのものです（アフィリエイトではありません）。同じ条件なら、ほかの機種でも動くと思いますが、試していません。
 
@@ -60,6 +64,12 @@ python -m card_fx
 
 ![カメラとプロジェクターの取り付け位置](docs/setup.svg)
 
+| 全体 | 真横から（机は左側） |
+|---|---|
+| ![全体](docs/photos/overview.jpg) | ![真横から](docs/photos/side.jpg) |
+| **手前の上から** | **カメラの固定（梁にボルト）** |
+| ![手前の上から](docs/photos/mount.jpg) | ![カメラの固定](docs/photos/camera-bolt.jpg) |
+
 1. 机の四隅に高さ 100cm の柱を立てて、やぐらを組む
 2. プレイヤー側の屋根の梁に、プロジェクターを下向きに付ける（横幅の真ん中、机から **97cm**）。映像が机の上にきれいに収まる角度まで傾けて、台形補正で形を直す
 3. プロジェクターと同じ高さだとカメラが遠すぎるので、同じ側の少し下に梁をもう1本入れて、カメラを付ける（机から **74cm**、プロジェクターから右に約 13cm）。カメラの映像を見ながら、机全体が写るようにヒンジで向ける
@@ -77,6 +87,10 @@ python -m card_fx
 4. カードを1枚ずつマスに置く。切り出した画像が「登録」の受け箱にたまる
 5. ぶれた画像を外し、カード名を入れて「まとめて登録」する
 6. 裏面は `_back` という名前で登録する
+
+校正できると、カメラの映像にマス目が緑の線で重なります。
+
+![カメラから見た机。緑の線は見つけたマス目](docs/photos/camera-view.jpg)
 
 - カード名を日本語の正式な名前にすると、攻撃力の表示や専用演出がつきます（対応は `src/card_fx/static/carddb.json`）
 - 同じカードを何枚か、場所や向きを変えて登録すると安定します
