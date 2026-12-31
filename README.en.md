@@ -134,6 +134,7 @@ The code was written by AI (Claude Code).
 ## License and rights
 
 - The code in this repository is under the [MIT License](LICENSE)
+- If you share your build in a video or post, a link to this repo or a mention of [@tbs_noguchi](https://x.com/tbs_noguchi) would be much appreciated (optional)
 - **This is an unofficial hobby project by an individual.** It is not affiliated with Konami Digital Entertainment or any other Yu-Gi-Oh! rights holder
 - "Yu-Gi-Oh!", card names and related rights belong to their respective owners and are not covered by the MIT License
 - Card stats are based on the [YGOPRODeck](https://ygoprodeck.com/) and [YGOrganization](https://db.ygorganization.com/) databases

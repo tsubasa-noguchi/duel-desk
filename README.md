@@ -135,6 +135,7 @@ python -m card_fx
 ## ライセンスと権利
 
 - このリポジトリのコードは [MIT License](LICENSE) です
+- 作ったものを動画や記事で紹介するときは、このリポジトリのリンクや [@tbs_noguchi](https://x.com/tbs_noguchi) を載せてもらえるとうれしいです（任意です）
 - **個人が趣味で作った非公式のものです。** 株式会社コナミデジタルエンタテインメントをはじめ、遊戯王の権利者とは関係ありません
 - 「遊戯王」やカード名などの権利は、それぞれの権利者にあります。MIT License の対象には含まれません
 - カードの数値は [YGOPRODeck](https://ygoprodeck.com/) と [YGOrganization](https://db.ygorganization.com/) のデータベースを参考にしています
