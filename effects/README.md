@@ -1,5 +1,7 @@
 # エフェクトの作り方
 
+日本語 | [English](README.en.md)
+
 1つのカードの演出は、1つのフォルダです。**フォルダを足すだけで、本体のプログラムは触りません。**
 
 ```
@@ -13,6 +15,12 @@ effects/cards/my_effect/      ← 名前は半角の小文字・数字・_
 - `system/`：攻撃・破壊など、共通の演出
 - `examples/`：お手本
 - `assets/effects/`：自分の机だけで使う演出（公開されません）。同じカードがあれば、こちらが使われます
+
+ひな形はコマンドで作れます（名前・カード名・別案かどうかを自動で入れます）。
+
+```sh
+python scripts/new_effect.py "カードの名前" --author あなたの名前        # 自分で絵も描くなら --js を足す
+```
 
 アプリを動かしたままでも、フォルダを置いて1秒ほどで使えるようになります。
 
@@ -44,7 +52,8 @@ effects/cards/my_effect/      ← 名前は半角の小文字・数字・_
 | `big` | 音の迫力（0〜1.5） |
 | `attack` | このモンスターが攻撃する時の演出（`system/` の名前） |
 | `tokens` | 盤面に残すトークン `{"name": "羊トークン", "kind": "sheep", "at": 1.0}` |
-| `author` | 作った人の名前 |
+| `author` | 作った人の名前（図鑑に載る） |
+| `variant` | `true` なら別案。同じカードの演出がもうある時に付ける |
 
 部品の引数でよく使うもの：`d` 長さ、`c` 色（`red`・`gold`・`ice` などか `"255,120,20"`）、`n` 数、`r` 大きさ、`at` 置き場所。
 
@@ -56,11 +65,20 @@ effects/cards/my_effect/      ← 名前は半角の小文字・数字・_
 
 ## 自分で絵を描く（effect.js）
 
-`part("名前", (g, o) => { … })` と書くと、その名前を `fx` で使えます。お手本は [`examples/rice_cake`](examples/rice_cake)。
+`part("名前", (g, o) => { … })` と書くと、その名前を `fx` で使えます。お手本は [`examples/rice_cake`](examples/rice_cake)。`effect.json` だけのお手本は、いちばん短い [`first_light`](examples/first_light) と、相手を狙う [`ice_shot`](examples/ice_shot) です。
 
 - `g` は Canvas 2D。原点は置き場所（`at`）、**上が相手側**。上の席の人が出した時は、自動で逆さになります
 - `o.t` 始まってからの秒、`o.u` 進み具合（0→1）、`o.S` マスの大きさ、`o.W`・`o.H` 盤面の大きさ、`o.p` 引数、`o.keep` 次のコマまで取っておける入れ物、`o.rnd()` ばらつき、`o.color("gold")` 色
 - 通信や、画面のほかの部分を触る命令（`fetch`・`document`・`window` など）は使えません
+
+## 同じカードの別案
+
+もう演出があるカードにも、別の案を足せます。`"variant": true` を付けると、元の演出を残したまま並べて置けます。
+使う人は `assets/effects/use.json` に書いて選びます。
+
+```json
+{ "ブラック・マジシャン": "dark_magician_2" }
+```
 
 ## 確かめる
 

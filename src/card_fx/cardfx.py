@@ -6,6 +6,7 @@
   assets/effects/<演出の名前>/effect.json   自分だけの演出（公開しない）。同じカードがあればこちらを使う
 
 フォルダを置くだけで読み込む（起動したままでも 1 秒以内に読み直す）。書き方は effects/README.md。
+同じカードの別案（"variant": true）は、assets/effects/use.json に {"カード名": "演出の名前"} と書いた時だけ使う。
 壊れた effect.json はその 1 つだけを飛ばし、ほかの演出は動く。
 """
 from __future__ import annotations
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DIRS = [ROOT / "effects" / "examples", ROOT / "effects" / "system", ROOT / "effects" / "cards", ROOT / "assets" / "effects"]   # 後ろが優先
 SOUND_EXT = (".wav", ".mp3", ".ogg", ".flac")
 ID_RE = re.compile(r"[a-z0-9_]+\Z")
+USE = ROOT / "assets" / "effects" / "use.json"
 _lock = threading.Lock()
 _table: dict = {}
 _index: dict[str, str] = {}
@@ -43,7 +45,24 @@ def _scan() -> tuple:
                 out.append((str(p), p.stat().st_mtime_ns))
             except OSError:
                 pass   # 見ている間に消えた
+    if USE.exists():
+        out.append((str(USE), USE.stat().st_mtime_ns))
     return tuple(out)
+
+
+def _choices(cards: dict) -> dict[str, str]:
+    """自分で選んだ演出（use.json）。"""
+    if not USE.exists():
+        return {}
+    try:
+        d = json.loads(USE.read_text(encoding="utf-8"))
+        bad = [v for v in d.values() if v not in cards]
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        print(f"[effects] use.json は使えません: {e}", flush=True)
+        return {}
+    if bad:
+        print(f"[effects] use.json の演出が見つかりません: {', '.join(map(str, bad))}", flush=True)
+    return {norm(k): v for k, v in d.items() if v in cards}
 
 
 def read_effect(folder: Path) -> dict:
@@ -97,7 +116,9 @@ def table() -> dict:
                     print(f"[effects] {p.parent.name} は使えません: {e}", flush=True)
                     continue
                 cards[p.parent.name], folders[p.parent.name] = d, p.parent
-                index.update({norm(n): p.parent.name for n in d["names"]})
+                if not d.get("variant"):
+                    index.update({norm(n): p.parent.name for n in d["names"]})
+        index.update(_choices(cards))
         _table, _index, _folders, _sig = cards, index, folders, sig
         _rev += 1
     return _table

@@ -1,0 +1,29 @@
+name: 作った演出を送る（Git なし） / Send an effect without Git
+description: effect.json を貼るだけ。こちらで取り込みます / Just paste it, and we will add it
+title: "[演出] "
+labels: [enhancement]
+body:
+  - type: input
+    id: card
+    attributes: { label: カードの名前 / Card name }
+    validations: { required: true }
+  - type: input
+    id: author
+    attributes: { label: 載せる名前 / Name to credit, description: 図鑑とファイルに載ります / Shown in the effect file and gallery }
+    validations: { required: true }
+  - type: textarea
+    id: json
+    attributes: { label: effect.json, render: json }
+    validations: { required: true }
+  - type: textarea
+    id: js
+    attributes: { label: effect.js（ある時だけ / if any）, render: javascript }
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: 確認 / Please confirm
+      options:
+        - label: 自分で作ったもので、カードの画像・アニメやゲームの映像や音・市販の曲は入っていません / This is my own work, with no card images, anime or game footage or audio, or commercial music
+          required: true
+        - label: MIT ライセンスで公開されることに同意します / I agree to publish it under the MIT License
+          required: true

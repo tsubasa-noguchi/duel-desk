@@ -1,7 +1,5 @@
-name: pages   # エフェクト図鑑を公開する（main に入った時だけ）
+name: pages   # エフェクト図鑑を公開する（手で動かした時だけ）
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

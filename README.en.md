@@ -55,6 +55,10 @@ On the first run, allow your terminal to use the camera.
 
 **Windows (experimental):** install [Python](https://www.python.org/downloads/) 3.12 or later, download this repository, and double-click `card-fx.bat`. Connect the projector as an extended display (Windows key + P).
 
+## Contribute
+
+Each card effect is one folder, so you can add one without touching the app. Requests and "it works on my PC" reports are just as welcome. See [CONTRIBUTING](CONTRIBUTING.md#contributing).
+
 ## Placing the camera and projector (the most important part)
 
 If you project from straight above and also film from straight above, light bounces off the card sleeves into the camera and the cards look pure white. If you tilt both from the same side, the reflected light escapes to the opposite side.
@@ -130,7 +134,7 @@ In a leave-one-out test on 114 registered images, switching from color and brigh
 | `src/card_fx/battle.py` | Battles |
 | `src/card_fx/static/` | Play, adjustment and projector screens |
 | `src/card_fx/osdep.py` | Everything that differs between macOS and Windows |
-| `effects/` | One folder per card effect ([how to make one](effects/README.md), in Japanese) |
+| `effects/` | One folder per card effect ([how to make one](effects/README.en.md)) |
 | `scripts/` | Build the card data, check effects, check the camera |
 
 The code was written by AI (Claude Code).

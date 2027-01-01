@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from card_fx import cardfx, fxsound  # noqa: E402
 
 KEYS = {"note", "author", "names", "dur", "tgt", "big", "hit", "attack", "tokens", "kills_tokens", "dice", "dice_color",
-        "bespoke", "also", "fx", "snd", "js"}
+        "bespoke", "also", "variant", "fx", "snd", "js"}
 TARGET = re.compile(r"(own|opp|all|both)_(last_)?(monsters?|st|set|gy|deck|empty_monster)(:\d+)?\Z")
 FILES = {"effect.json", "effect.js", "README.md"} | {f"sound{e}" for e in cardfx.SOUND_EXT}
 NG_JS = re.compile(r"\b(fetch|XMLHttpRequest|WebSocket|EventSource|eval|Function|import|document|window|globalThis|localStorage|"
@@ -83,10 +83,10 @@ def main() -> int:
         if not bad:
             bad = check(f, known, ids)
         official = ROOT / "effects" in f.parents
-        if official and not bad:
+        if official and not bad and not cardfx.read_effect(f).get("variant"):
             for n in {cardfx.norm(n) for n in cardfx.read_effect(f)["names"]}:
                 if n in seen:
-                    bad.append(f"同じカードの演出がもうあります: {seen[n]}")
+                    bad.append(f"同じカードの演出がもうあります: {seen[n]}（別案として足す時は \"variant\": true と書く）")
                 seen[n] = f.name
         if only and f.name not in only:
             continue

@@ -2,7 +2,9 @@
 
   python scripts/draw_effects.py            # 全部
   python scripts/draw_effects.py my_effect  # 1 つだけ
+  python scripts/draw_effects.py --shots out my_effect   # 途中の絵を 6 枚並べた画像も out/ に残す
 """
+import argparse
 import json
 import subprocess
 import sys
@@ -23,7 +25,7 @@ window.onerror = (m, s, l) => { errs.push(`${s}:${l} ${m}`); };
 function zoneAt(r, c, R, C) { return c === 0 || c === C - 1 ? "extra" : r === 0 || r === R - 1 ? "st" : "monster"; }
 </script><script src="/fx/cardfx.js"></script>
 <script>
-const only = ONLY, done = o => fetch("/done", { method: "POST", body: JSON.stringify(o) });
+const only = ONLY, shots = SHOTS, done = o => fetch("/done", { method: "POST", body: JSON.stringify(o) });
 (async () => {
   while (CFX.loading) await CFX.loading;
   const g = document.getElementById("c").getContext("2d", { willReadFrequently: true }), L = { x0: 90, y0: 60, cw: 157, ch: 150, cols: 7, rows: 4 };
@@ -41,6 +43,15 @@ const only = ONLY, done = o => fetch("/done", { method: "POST", body: JSON.strin
     }
     if (errs.length) bad[fx] = [...new Set(errs)];
     if (!seen) blank.push(fx);
+    if (shots) {   // 手前の人が出した時の、途中の 6 コマ
+      const s = document.createElement("canvas"), h = s.getContext("2d"), f = cfxStart({ fx, cell: 17, targets: [9, 10, 18], label: "+500" }, L); s.width = 1440; s.height = 540;
+      for (let i = 0; i < 6; i++) {
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = "#b9a58c"; g.fillRect(0, 0, 1280, 720); g.strokeStyle = "#8d7a63"; g.lineWidth = 2;
+        for (let k = 0; k < 28; k++) g.strokeRect(L.x0 + k % 7 * L.cw, L.y0 + Math.floor(k / 7) * L.ch, L.cw, L.ch);
+        cfxDraw(g, f, f.dur * (i + 0.5) / 6); h.drawImage(g.canvas, i % 3 * 480, Math.floor(i / 3) * 270, 480, 270);
+      }
+      await fetch("/shot/" + fx, { method: "POST", body: await new Promise(r => s.toBlob(r, "image/png")) });
+    }
     if (worst > 120) slow.push(`${fx} ${Math.round(worst)}ms`);
   }
   done({ n, bad, blank, slow });
@@ -52,6 +63,12 @@ def main() -> int:
     for st in (sys.stdout, sys.stderr):
         if hasattr(st, "reconfigure"):
             st.reconfigure(errors="replace")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("effects", nargs="*")
+    ap.add_argument("--shots", type=Path)
+    a = ap.parse_args()
+    if a.shots:
+        a.shots.mkdir(parents=True, exist_ok=True)
     result: dict = {}
     got = threading.Event()
 
@@ -70,7 +87,7 @@ def main() -> int:
         def do_GET(self):
             p = self.path.split("?")[0]
             if p == "/":
-                self.out(PAGE.replace("ONLY", json.dumps(sys.argv[1:])), "text/html")
+                self.out(PAGE.replace("ONLY", json.dumps(a.effects)).replace("SHOTS", json.dumps(bool(a.shots))), "text/html")
             elif p == "/fx/table":
                 self.out(json.dumps({"rev": cardfx.rev(), "cards": cardfx.table()}), "application/json")
             elif p == "/fx/cardfx.js":
@@ -81,6 +98,9 @@ def main() -> int:
         def do_POST(self):
             body = self.rfile.read(int(self.headers["Content-Length"]))
             self.out("ok")
+            name = self.path.removeprefix("/shot/")
+            if a.shots and name in cardfx.table():
+                (a.shots / f"{name}.png").write_bytes(body)
             if self.path == "/done":
                 result.update(json.loads(body))
                 got.set()

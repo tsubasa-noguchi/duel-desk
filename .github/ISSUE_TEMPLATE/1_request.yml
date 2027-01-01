@@ -1,0 +1,21 @@
+name: 演出のリクエスト / Request an effect
+description: 「このカードの演出が見たい」。コードは要りません / No coding needed
+title: "[リクエスト] "
+labels: [enhancement]
+body:
+  - type: input
+    id: card
+    attributes: { label: カードの名前 / Card name, placeholder: ブラック・マジシャン / Dark Magician }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: どんな演出？ / What should happen?
+      description: 言葉だけで大丈夫です。カードの画像やアニメの映像は貼らないでください / Words are enough. Please do not attach card images or anime footage.
+      placeholder: 魔法陣が出て、相手のモンスターに光の玉が飛ぶ
+    validations: { required: true }
+  - type: checkboxes
+    id: make
+    attributes:
+      label: 作る人 / Who makes it
+      options: [{ label: 自分で作ってみたい / I want to try making it }]

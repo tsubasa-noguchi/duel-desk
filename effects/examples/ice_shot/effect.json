@@ -1,0 +1,19 @@
+{
+  "author": "duel-desk",
+  "note": "相手を狙うお手本。相手が最後に出したモンスターへ氷の玉が飛んで、当たると砕ける",
+  "names": [],
+  "dur": 2.4,
+  "tgt": "opp_last_monster",
+  "fx": [
+    [0.0, "dim", {"d": 2.3, "a": 0.6}],
+    [0.0, "aura", {"d": 0.8, "c": "ice"}],
+    [0.6, "shot", {"d": 0.6, "c": "ice"}],
+    [1.2, "boom", {"d": 0.9, "at": "tgt", "c": "ice", "r": 0.8}],
+    [1.2, "parts", {"d": 1.1, "at": "tgt", "shape": "shard", "c": ["ice", "white"], "n": 16, "from": "center", "life": 0.9, "size": 0.08}]
+  ],
+  "snd": [
+    [0.0, "charge", {"gain": 0.4}],
+    [0.6, "whoosh", {"gain": 0.6}],
+    [1.2, "ice", {"gain": 0.8}]
+  ]
+}

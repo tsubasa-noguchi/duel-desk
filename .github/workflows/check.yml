@@ -3,24 +3,40 @@ on:
   push:
   pull_request:
 permissions:
-  contents: read
+  contents: read   # 送られてきた演出も動かすので、読む以外の権限は持たせない
 jobs:
   check:
     strategy:
       fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
+      matrix:   # 送られてきた変更は、早く終わる Windows だけで調べる
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]' || '["windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    env:
-      PYTHONUTF8: "0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - run: pip install -e .
       - run: python scripts/check_effects.py
       - run: python scripts/check_os.py
       - run: python scripts/draw_effects.py
       - run: python scripts/preview.py --build site
+      - name: 変わった演出の絵を作る
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          ids=$(git diff --name-only --diff-filter=d "$BASE"...HEAD -- effects | awk -F/ 'NF==4 && $3 ~ /^[a-z0-9_]+$/ {print $3}' | sort -u | head -20)
+          if [ -n "$ids" ]; then python scripts/draw_effects.py --shots shots $ids; fi
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: effect-shots
+          path: shots
+          if-no-files-found: ignore

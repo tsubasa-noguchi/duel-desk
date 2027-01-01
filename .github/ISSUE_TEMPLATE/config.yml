@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: エフェクトの作り方 / How to make an effect
+    url: https://github.com/tsubasa-noguchi/duel-desk/blob/main/effects/README.md
+    about: フォルダを1つ足すだけで作れます / One folder per effect

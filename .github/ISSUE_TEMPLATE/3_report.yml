@@ -1,0 +1,20 @@
+name: 動いた・動かなかった / It works, or it does not
+description: Windows で動いた報告も助かります / Reports from Windows are very welcome
+title: "[報告] "
+body:
+  - type: dropdown
+    id: os
+    attributes: { label: パソコン / OS, options: [Windows 11, Windows 10, Mac (Apple Silicon), Mac (Intel), その他 / Other] }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: どこまで動いた？ / How far did you get?
+      options: [起動しない / It does not start, 起動したが、カメラが映らない / No camera image, カードを見分けない / Cards are not recognized, 演出や音がおかしい / Effects or sound are wrong, 全部動いた / Everything works]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: 起きたこと / What happened, description: 黒い画面に出た文字があれば貼ってください。利用者名など、見せたくない所は消してください / Paste any error text. Remove anything private, such as your user name. }
+  - type: input
+    id: gear
+    attributes: { label: カメラとプロジェクター / Camera and projector }
