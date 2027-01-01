@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>duel-desk エフェクト図鑑</title>
+<meta name="description" content="机にカードを置くと演出が映るデュエルデスクの、カード別エフェクトをブラウザで見られます。">
+<style>
+:root { --bg:#14110f; --panel:#201b17; --line:#3a312a; --text:#f4ece2; --dim:#a89a8b; --gold:#e8b84a; }
+* { box-sizing:border-box } html,body { height:100% }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif; display:flex; flex-direction:column }
+header { display:flex; gap:6px 18px; align-items:baseline; flex-wrap:wrap; padding:12px 18px; border-bottom:1px solid var(--line) }
+h1 { font-size:18px; margin:0 } header p { margin:0; color:var(--dim); font-size:13px; flex:1 1 260px } a { color:var(--gold) }
+main { flex:1; min-height:0; display:grid; grid-template-columns:1fr 340px }
+#left { min-width:0; display:flex; flex-direction:column; padding:14px 18px; gap:10px; overflow:auto }
+canvas { width:100%; aspect-ratio:16/9; border-radius:10px; background:#d9cbb8; cursor:pointer; display:block }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap } #time { flex:1 1 160px; accent-color:var(--gold) }
+button { font:inherit; color:var(--text); background:#2c2520; border:1px solid var(--line); border-radius:8px; padding:7px 14px; cursor:pointer; min-height:40px }
+button:hover { border-color:var(--gold) } button.on,button.main { background:var(--gold); color:#241a06; border-color:var(--gold); font-weight:700 }
+:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
+#name { font-size:20px; font-weight:700 } #sub { color:var(--dim); font-size:13px }
+#right { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0 }
+#q { font:inherit; margin:12px; padding:9px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text) }
+#tabs { display:flex; gap:6px; padding:0 12px 10px } #tabs button { padding:4px 10px; font-size:13px; min-height:34px }
+#list { overflow:auto; flex:1; padding:0 6px 12px } #list button { display:block; width:100%; text-align:left; border:0; background:none; padding:8px 10px; line-height:1.35 }
+#list button:hover { background:#2c2520 } #list button.on { background:#3a2f1d; color:var(--gold) } #list small { display:block; color:var(--dim); font-weight:400 }
+details { border:1px solid var(--line); border-radius:10px; padding:8px 12px } summary { cursor:pointer; font-weight:700 }
+textarea { width:100%; height:240px; margin:8px 0; font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace; background:#0e0c0a; color:#e9dfd2; border:1px solid var(--line); border-radius:8px; padding:10px }
+#err { color:#ff9c8a; font-size:13px; white-space:pre-wrap } footer { color:var(--dim); font-size:12px }
+@media (max-width:820px) { html,body { height:auto } main { display:block } #left { padding:10px 12px } #right { border:0 } #list { max-height:60vh } }
+</style></head><body>
+<header><h1 data-t="title"></h1><p data-t="lead"></p><a href="https://github.com/tsubasa-noguchi/duel-desk" data-t="repo"></a></header>
+<main><div id="left">
+  <canvas id="c" tabindex="0"></canvas>
+  <div><div id="name"></div><div id="sub"></div></div>
+  <div class="row"><button id="play" class="main"></button><input id="time" type="range" min="0" max="1000" value="0" aria-label="time">
+    <button id="side"></button><button id="snd"></button></div>
+  <details id="edit"><summary data-t="edit"></summary><textarea id="src" spellcheck="false" aria-label="effect.json"></textarea>
+    <div class="row"><button id="try"></button><button id="copy"></button><span id="err" role="status"></span></div><p id="sub2" data-t="editNote" style="color:var(--dim);font-size:13px"></p></details>
+  <footer data-t="foot"></footer>
+</div><div id="right"><input id="q" type="search"><div id="tabs"></div><div id="list"></div></div></main>
+<script>
+"use strict";
+window.CFX_BASE = "fx/";
+const JA = (navigator.language || "ja").startsWith("ja"), T = JA ? {
+  title: "duel-desk エフェクト図鑑", lead: "机にカードを置くと、プロジェクターで映る演出です。選ぶと再生します。光の点滅があります。", repo: "作り方・コード（GitHub）",
+  play: "▶ もう一度", pause: "❚❚ 止める", side0: "手前の人が出す", side1: "奥の人が出す", snd1: "音 あり", snd0: "音 なし", edit: "書き換えて試す（effect.json）", run: "この内容で再生", copy: "コピー", copied: "コピーしました",
+  editNote: "数字や色を変えると、すぐに試せます。ここで書き換えた音は鳴りません（元の音のままです）。", q: "カードの名前で探す", tabs: { cards: "カード", system: "攻撃・共通", examples: "お手本" }, by: "作った人：", none: "見つかりません",
+  foot: "個人の趣味で作った非公式のファン作品です。カードの画像は使っていません。絵と音はプログラムで描いたオリジナルです。" } : {
+  title: "duel-desk effect gallery", lead: "Effects projected onto a real table when you place a card. Pick one to play it. Contains flashing lights.", repo: "Code and how-to (GitHub)",
+  play: "▶ Replay", pause: "❚❚ Pause", side0: "Played by: near side", side1: "Played by: far side", snd1: "Sound on", snd0: "Sound off", edit: "Edit and try (effect.json)", run: "Play this", copy: "Copy", copied: "Copied",
+  editNote: "Change numbers or colors and play it right away. Sound edits are not heard here; the original sound plays.", q: "Search by card name", tabs: { cards: "Cards", system: "Attacks etc.", examples: "Example" }, by: "By ", none: "Nothing found",
+  foot: "An unofficial, non-commercial fan project. No card images are used. All visuals and sounds are original and generated by code." };
+document.documentElement.lang = JA ? "ja" : "en"; document.title = T.title;
+const $ = id => document.getElementById(id);
+document.querySelectorAll("[data-t]").forEach(e => { e.textContent = T[e.dataset.t]; });
+$("q").placeholder = T.q; $("q").setAttribute("aria-label", T.q); $("try").textContent = T.run; $("copy").textContent = T.copy;
+// 盤面: 本物と同じ 7×4（上の 2 段が相手）
+function zoneAt(r, c, R, C) { const inn = c > 0 && c < C - 1; if (r === 1 || r === 2) return inn ? "monster" : (r === 1) === (c === 0) ? "gy" : "field"; return inn ? "st" : (r === 0) === (c === C - 1) ? "extra" : "deck"; }
+</script>
+<script src="fx/cardfx.js"></script>
+<script>
+const W = 1280, H = 720, L = { cols: 7, rows: 4, cw: 158, ch: 158, x0: 87, y0: 44 }, cv = $("c"), g = cv.getContext("2d");
+const DPR = Math.min(2, devicePixelRatio || 1); cv.width = W * DPR; cv.height = H * DPR;
+const DECK = new Set([6, 21, 27, 0]), FILL = new Set([9, 10, 11, 18, 2, 4, 23]);   // 置いてあるカード（見本）
+const COLOR = { monster: "#efb483", st: "#a9cfa4", gy: "#b9b5c6", field: "#b5d3bd", extra: "#c9b6ec", deck: "#dcc7a0" };
+let info = {}, cur = null, f = null, cell = 17, far = false, sound = true, paused = false, hold = 0, tab = "cards", audio = null, edited = null;
+const owner = k => (k < 14 ? 1 : 0);   // 0 = 手前、1 = 奥
+function back(x, y, w, h) { g.fillStyle = "#5a3a24"; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 5); g.fill(); g.strokeStyle = "#d9a441"; g.lineWidth = 3; g.stroke(); g.beginPath(); g.ellipse(x, y, w * 0.28, h * 0.3, 0, 0, 7); g.strokeStyle = "#8a5a30"; g.stroke(); }
+function board() {
+  g.fillStyle = "#e9dfd0"; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 28; k++) {
+    const r = Math.floor(k / 7), c = k % 7, x = L.x0 + c * L.cw, y = L.y0 + r * L.ch;
+    g.fillStyle = COLOR[zoneAt(r, c, 4, 7)]; g.fillRect(x + 3, y + 3, L.cw - 6, L.ch - 6); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2; g.strokeRect(x + 10, y + 10, L.cw - 20, L.ch - 20);
+    if (k === cell || FILL.has(k) || DECK.has(k)) back(x + L.cw / 2, y + L.ch / 2, 84, 122);
+    if (k === cell) { g.strokeStyle = "#fff"; g.lineWidth = 5; g.strokeRect(x + 5, y + 5, L.cw - 10, L.ch - 10); }
+  }
+}
+// 対象のマス（アプリの cardfx.targets と同じ書き方。見本の盤面で決める）
+function targets(rule) {
+  const me = owner(cell), out = [];
+  for (const part of (rule || "").split(",").filter(Boolean)) {
+    const [r, num] = part.trim().split(":"), [side, ...rest] = r.split("_"), last = rest[0] === "last", what = (last ? rest.slice(1) : rest).join("_"), empty = what.startsWith("empty");
+    const zone = what.startsWith("monster") || empty ? "monster" : what === "set" ? "st" : what;
+    let ks = [...Array(28).keys()].filter(k => (side === "both" || side === "all" || owner(k) === (side === "own" ? me : 1 - me)) && zoneAt(Math.floor(k / 7), k % 7, 4, 7) === zone && k !== cell);
+    if (zone === "monster" || zone === "st") ks = ks.filter(k => FILL.has(k) !== empty);
+    out.push(...ks.slice(0, last ? 1 : +num || 99));
+  }
+  return [...new Set(out)];
+}
+const spec = () => edited || CFX.table[cur];
+function start() {
+  if (!cur) return;
+  const s = spec(), fx = s.bespoke && s.also ? s.also : cur, real = CFX.table[fx]; if (edited) CFX.table[fx] = edited;
+  const tg = targets(s.tgt); f = cfxStart({ fx, cell, targets: tg.length ? tg : /^atk/.test(cur) && !/direct$/.test(cur) ? [far ? 18 : 11] : [], label: /^buff/.test(cur) ? (cur === "buff_up" ? "+500" : "-500") : "" }, L);
+  CFX.table[fx] = real; paused = false; hold = 0; f.t0 = performance.now(); play(); label();
+}
+function play() {
+  if (audio) { audio.pause(); audio = null; }
+  if (!sound) return;
+  audio = new Audio(`fx/sound/${cur}.ogg?rev=${CFX.rev}`); audio.play().catch(() => {});
+}
+function label() { $("play").textContent = f && !paused && hold < f.dur ? T.pause : T.play; $("side").textContent = far ? T.side1 : T.side0; $("snd").textContent = sound ? T.snd1 : T.snd0; }
+function frame(now) {
+  if (f) {
+    if (!paused) hold = Math.min(f.dur, (now - f.t0) / 1000);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    const sh = f.shake || 0; g.translate((Math.random() - 0.5) * (paused ? 0 : sh), (Math.random() - 0.5) * (paused ? 0 : sh)); board();
+    if (hold < f.dur) cfxDraw(g, f, hold); else if (!paused) { paused = true; f.shake = 0; label(); }
+    if (document.activeElement !== $("time") || !paused) $("time").value = hold / f.dur * 1000;
+  }
+  requestAnimationFrame(frame);
+}
+const title = k => { const i = info[k] || {}; return (JA ? i.ja : i.en) || i.ja || k; };
+function pick(k, quiet) {
+  if (!CFX.table[k]) return;
+  cur = k; edited = null; const s = CFX.table[k], st = info[k]?.kind && info[k].kind !== "monster"; cell = far ? (st ? 3 : 10) : (st ? 24 : 17);
+  $("name").textContent = title(k); $("sub").textContent = [JA ? info[k]?.en : info[k]?.ja, `effects/${info[k]?.group}/${k}`, `${s.dur}s`, s.author && T.by + s.author].filter(Boolean).join("　");
+  $("src").value = info[k]?.src || ""; $("err").textContent = ""; history.replaceState(null, "", "#" + k);
+  document.querySelectorAll("#list button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  if (quiet) { const v = sound; sound = false; start(); sound = v; label(); } else start();
+}
+function list() {
+  const n = s => s.toLowerCase().replace(/[・\s\-ー－]/g, "").replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)), q = n($("q").value), box = $("list"); box.textContent = "";
+  for (const k of Object.keys(CFX.table).filter(k => (q ? n([k, info[k]?.ja, info[k]?.en, info[k]?.ruby, ...CFX.table[k].names].join(" ")).includes(q) : info[k]?.group === tab)).sort((a, b) => (CFX.table[b].big ?? .6) - (CFX.table[a].big ?? .6))) {   // 迫力のある順
+    const b = document.createElement("button"), sm = document.createElement("small"); b.dataset.k = k; b.textContent = title(k); sm.textContent = (JA ? info[k]?.en : info[k]?.ja) || k; b.append(sm); b.onclick = () => { pick(k); if (innerWidth <= 820) cv.scrollIntoView({ behavior: "smooth" }); };
+    b.classList.toggle("on", k === cur); box.append(b);
+  }
+  if (!box.children.length) box.textContent = T.none;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", !q && b.dataset.k === tab));
+}
+for (const k in T.tabs) { const b = document.createElement("button"); b.dataset.k = k; b.textContent = T.tabs[k]; b.onclick = () => { tab = k; $("q").value = ""; list(); }; $("tabs").append(b); }
+$("q").oninput = list; $("snd").onclick = () => { sound = !sound; if (!sound && audio) audio.pause(); label(); }; $("side").onclick = () => { far = !far; pick(cur); };
+$("play").onclick = () => { if (!f) return; if (paused && hold < f.dur && hold > 0) { paused = false; f.t0 = performance.now() - hold * 1000; } else if (paused) start(); else { paused = true; if (audio) audio.pause(); } label(); };
+$("time").oninput = e => { if (!f) return; paused = true; if (audio) audio.pause(); hold = Math.min(f.dur - 0.001, e.target.value / 1000 * f.dur); label(); };
+cv.onclick = e => { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W - L.x0, y = (e.clientY - b.top) / b.height * H - L.y0, c = Math.floor(x / L.cw), r = Math.floor(y / L.ch); if (c >= 0 && c < 7 && r >= 0 && r < 4) { cell = r * 7 + c; far = r < 2; } start(); };
+cv.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); start(); } };
+$("try").onclick = () => {
+  try {
+    const d = JSON.parse($("src").value); d.names ||= []; d.dur ||= 3; if (!Array.isArray(d.fx)) throw Error('"fx": [[0, "aura", {}]]');
+    const no = d.fx.map(x => x[1]).filter(n => !LAYERS[n] && !CFX.parts[cur]?.[n]); if (no.length) throw Error((JA ? "知らない部品: " : "Unknown part: ") + no.join(", "));
+    edited = d; $("err").textContent = ""; start();
+  } catch (e) { $("err").textContent = e.message; }
+};
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("src").value); $("err").textContent = T.copied; } catch { $("src").select(); } };
+(async () => {
+  const load = async () => { info = await (await fetch("fx/info?" + Date.now())).json(); };
+  while (CFX.loading) await CFX.loading; await load();
+  const h = location.hash.slice(1), k = CFX.table[h] ? h : "white_dragon"; tab = info[k].group; list(); pick(k, true); requestAnimationFrame(frame);
+  addEventListener("hashchange", () => pick(location.hash.slice(1)));
+  // 手元で動かしている時（scripts/preview.py）だけ: ファイルを書き直したら、すぐ読み直して再生する
+  for (;;) {
+    await new Promise(r => setTimeout(r, 1000)); let r; try { r = await fetch("fx/rev"); } catch { continue; } if (!r.ok) break;
+    const v = +(await r.text()); if (v > CFX.rev) { const old = new Set(Object.keys(CFX.table)); await cfxLoad(v); await load(); const add = Object.keys(CFX.table).find(k => !old.has(k)); list(); pick(add || cur); }
+  }
+})();
+</script></body></html>

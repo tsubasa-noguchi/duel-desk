@@ -67,11 +67,10 @@ effects/cards/my_effect/      ← 名前は半角の小文字・数字・_
 机・カメラ・プロジェクターは要りません。
 
 ```sh
+python scripts/preview.py                   # 図鑑を開く。ファイルを書き直すと、すぐ再生し直す
 python scripts/check_effects.py my_effect   # 書き間違いを調べる
 python scripts/draw_effects.py my_effect    # 本物のブラウザで描いて、エラーが出ないか調べる
 ```
-
-動いている所は、いまは実際に机へカードを置いて見ます（机なしで見られる試写の画面は、これから作ります）。
 
 ## AI に作ってもらう
 

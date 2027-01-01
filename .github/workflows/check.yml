@@ -23,3 +23,4 @@ jobs:
       - run: python scripts/check_effects.py
       - run: python scripts/check_os.py
       - run: python scripts/draw_effects.py
+      - run: python scripts/preview.py --build site

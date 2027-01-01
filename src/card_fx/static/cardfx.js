@@ -3,15 +3,16 @@
 // own / opp = 自分・相手の陣地の真ん中、ownband / oppband = 自分・相手側の盤面の端）を原点に、持ち主から見た向き
 // （上 = -y = 相手側）で描く。S = マスの長辺。暗くする・光るのは盤面の中だけ（ボタンにかけない）。
 "use strict";
+const CFX_BASE = window.CFX_BASE || "/fx/";   // 図鑑（web/）では "fx/"
 const CFX = { table: {}, rev: 0, parts: {}, loading: null };   // parts: 演出の名前 → その演出だけの部品（effect.js）
 // 表と effect.js を読む。エンジンから来た rev が新しければ（effects/ を書き直したら）読み直す
 function cfxLoad(rev) {
   if (rev && rev <= CFX.rev) return Promise.resolve();
-  return CFX.loading ||= fetch("/fx/table").then(r => r.json()).then(async j => {
+  return CFX.loading ||= fetch(CFX_BASE + "table").then(r => r.json()).then(async j => {
     const parts = CFX.parts; CFX.parts = {};
     await Promise.all(Object.keys(j.cards).filter(k => j.cards[k].js).map(k => new Promise(done => {
       const s = document.createElement("script");
-      s.src = `/fx/effect/${k}.js?rev=${j.rev}`; s.onload = s.onerror = () => { s.remove(); done(); };
+      s.src = `${CFX_BASE}effect/${k}.js?rev=${j.rev}`; s.onload = s.onerror = () => { s.remove(); done(); };
       document.head.append(s);
     })));
     for (const k in parts) if (!CFX.parts[k] && j.cards[k]?.js) CFX.parts[k] = parts[k];   // 書き間違いで読めない間は、前のまま

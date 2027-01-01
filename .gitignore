@@ -17,3 +17,4 @@ assets/videos/*
 assets/backgrounds/*
 !assets/*/.gitkeep
 assets/effects/
+site/
