@@ -14,7 +14,7 @@ body:
     validations: { required: true }
   - type: textarea
     id: what
-    attributes: { label: 起きたこと / What happened, description: 黒い画面に出た文字があれば貼ってください。利用者名など、見せたくない所は消してください / Paste any error text. Remove anything private, such as your user name. }
+    attributes: { label: 起きたこと / What happened, description: "黒い画面に出た文字があれば貼ってください。利用者名など、見せたくない所は消してください / Paste any error text. Remove anything private, such as your user name." }
   - type: input
     id: gear
     attributes: { label: カメラとプロジェクター / Camera and projector }
