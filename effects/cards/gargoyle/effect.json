@@ -1,0 +1,24 @@
+{
+  "names": ["ガーゴイル・パワード", "ガーゴイルパワード"],
+  "dur": 3.0,
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.45, "c": "12,10,8"}],
+    [0.0, "crack", {"d": 2.6, "len": 2.2, "ang": 0.4, "c2": "orange", "seed": 17}],
+    [0.15, "crack", {"d": 2.45, "len": 1.8, "ang": -0.9, "c2": "orange", "seed": 29}],
+    [0.3, "crack", {"d": 2.3, "len": 1.5, "ang": 1.6, "c2": "fire", "seed": 41}],
+    [0.5, "eyes", {"d": 2.2, "c": "orange", "size": 0.1, "gap": 0.18, "fwd": 0.1}],
+    [1.0, "shake", {"d": 0.4, "px": 12}],
+    [1.0, "rings", {"d": 1.0, "c": "gray", "n": 2, "gap": 0.15, "r": 2.0}],
+    [1.0, "parts", {"d": 1.6, "shape": "rock", "c": ["gray", "silver", "brown"], "n": 22, "spread": 1.8, "rise": 0.3, "size": 0.06, "stagger": 0.1, "spin": 5}],
+    [1.0, "aura", {"d": 1.9, "c": "orange", "r": 1.0}]
+  ],
+  "snd": [
+    [0.0, "rumble", {"dur": 1.2, "gain": 0.6}],
+    [0.0, "rocks", {"dur": 0.9, "n": 5, "gain": 0.4}],
+    [0.5, "roar", {"dur": 0.6, "pitch": 110, "rasp": 0.9, "gain": 0.4}],
+    [1.0, "boom", {"dur": 0.8, "f_hi": 130, "gain": 0.8}],
+    [1.0, "rocks", {"dur": 1.2, "n": 12, "gain": 0.6}],
+    [1.1, "roar", {"dur": 1.0, "pitch": 140, "rasp": 0.8, "gain": 0.6}]
+  ]
+}

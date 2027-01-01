@@ -1,0 +1,21 @@
+{
+  "names": ["マジックシリンダー", "魔法の筒"],
+  "dur": 3.0,
+  "tgt": "opp_last_monster",
+  "big": 0.9,
+  "fx": [
+    [0.0, "icon", {"d": 2.8, "name": "cylinder", "c": "violet", "h": "gold", "size": 0.5, "dx": -0.7, "fwd": 0.4, "motion": "pop"}],
+    [0.1, "icon", {"d": 2.7, "name": "cylinder", "c": "violet", "h": "gold", "size": 0.5, "dx": 0.7, "fwd": 0.4, "motion": "pop"}],
+    [0.5, "shot", {"d": 0.5, "fly": 0.5, "to": "src", "from": "board", "c": "orange", "size": 0.2}],
+    [1.2, "shot", {"d": 0.6, "fly": 0.6, "to": "oppband", "c": "violet", "c2": "white", "size": 0.25}],
+    [1.8, "boom", {"d": 1.0, "at": "oppband", "c": "violet", "r": 1.0}],
+    [1.8, "shake", {"d": 0.4, "px": 10}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 900, "gain": 0.6}],
+    [0.5, "whoosh", {"dur": 0.5}],
+    [1.0, "vortex", {"dur": 0.4, "gain": 0.5}],
+    [1.2, "zap", {"f0": 400, "f1": 1800}],
+    [1.8, "boom", {"dur": 1.0, "gain": 0.9}]
+  ]
+}

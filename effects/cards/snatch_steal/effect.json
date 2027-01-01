@@ -1,0 +1,17 @@
+{
+  "names": ["強奪"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "frame", {"d": 2.4, "at": "tgt", "c": "orange"}],
+    [0.2, "shot", {"d": 0.6, "fly": 0.6, "c": "orange", "c2": "sand", "size": 0.3, "shape": "hand"}],
+    [0.8, "chains", {"d": 1.8, "at": "tgt", "c": "gold", "n": 2}],
+    [1.2, "swap", {"d": 1.4, "c": "orange", "c2": "gold"}]
+  ],
+  "snd": [
+    [0.0, "whoosh", {"dur": 0.6}],
+    [0.8, "chains", {"dur": 0.8}],
+    [1.2, "laugh", {"dur": 0.8, "f": 240, "gain": 0.4}]
+  ]
+}

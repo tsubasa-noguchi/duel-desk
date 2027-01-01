@@ -1,0 +1,19 @@
+{
+  "names": ["ランプの魔精・ラ・ジーン", "ランプの魔精ラジーン"],
+  "dur": 3.2,
+  "big": 0.8,
+  "fx": [
+    [0.0, "icon", {"d": 1.0, "name": "lamp", "c": "gold", "size": 0.4, "motion": "pop"}],
+    [0.3, "mist", {"d": 2.9, "c": "blue", "area": 2.2, "a": 0.6, "rise": 1.5, "n": 16}],
+    [0.6, "vortex", {"d": 2.2, "c": "violet", "c2": "blue", "core": false, "r": 1.6, "spin": 2}],
+    [0.8, "parts", {"d": 2.4, "shape": "coin", "c": ["gold", "yellow"], "n": 16, "spread": 1.4, "rise": 0.4, "size": 0.07, "stagger": 1.0}],
+    [1.0, "rays", {"d": 2.0, "c": "gold", "r": 2.0}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 1500, "gain": 0.4}],
+    [0.3, "wind", {"dur": 2.2}],
+    [0.6, "choir", {"dur": 2.0, "root": 233, "gain": 0.6}],
+    [0.9, "coins", {"dur": 1.4, "gain": 0.5}],
+    [1.1, "laugh", {"dur": 1.0, "f": 150, "gain": 0.5}]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "names": ["天使の手鏡"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.4, "name": "mirror", "c": "gold", "h": "white", "size": 0.5, "fwd": 0.5, "motion": "pop"}],
+    [0.3, "rays", {"d": 2.0, "c": "white", "r": 1.8}],
+    [0.8, "beam", {"d": 1.4, "c": "gold", "c2": "white", "w": 0.25, "from": 1.0}]
+  ],
+  "snd": [
+    [0.0, "chime", {"root": 1319}],
+    [0.3, "shield", {"gain": 0.5}],
+    [0.8, "zap", {"f0": 800, "f1": 2400}],
+    [0.8, "beam", {"dur": 1.2, "base": 330, "gain": 0.5}]
+  ]
+}

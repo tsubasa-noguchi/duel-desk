@@ -1,0 +1,17 @@
+{
+  "names": ["デーモンの斧"],
+  "dur": 2.6,
+  "tgt": "own_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.6, "a": 0.35}],
+    [0.0, "icon", {"d": 1.6, "at": "tgt", "name": "axe", "c": "dark", "h": "red", "size": 0.6, "motion": "drop"}],
+    [0.4, "flames", {"d": 2.0, "at": "tgt", "c": "dark", "c2": "red", "h": 0.5}],
+    [0.4, "arrows", {"d": 1.8, "at": "tgt", "c": "red"}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.0, "root": 49}],
+    [0.35, "clang", {"pitch": 350}],
+    [0.4, "fire", {"dur": 1.2, "gain": 0.5}]
+  ]
+}

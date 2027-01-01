@@ -1,0 +1,15 @@
+{
+  "names": ["太陽の戦士"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.4, "name": "sun", "c": "orange", "h": "yellow", "size": 0.55, "fwd": 0.6, "motion": "pop"}],
+    [0.0, "rays", {"d": 2.4, "c": "yellow", "r": 2.4, "n": 18}],
+    [0.4, "aura", {"d": 2.0, "c": "orange", "r": 1.2}]
+  ],
+  "snd": [
+    [0.0, "chime", {"root": 659}],
+    [0.2, "fanfare", {"root": 523, "gain": 0.6}],
+    [0.4, "fire", {"dur": 1.2, "gain": 0.3}]
+  ]
+}

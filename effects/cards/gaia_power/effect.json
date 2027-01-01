@@ -1,0 +1,18 @@
+{
+  "names": ["ガイアパワー"],
+  "dur": 3.0,
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.3, "c": "0,30,5"}],
+    [0.0, "crack", {"d": 2.0, "c2": "lime", "len": 3.6, "at": "board"}],
+    [0.2, "tendrils", {"d": 2.6, "at": "board", "c": "40,90,30", "c2": "lime", "n": 9, "fan": 0.7, "len": 2.2}],
+    [0.3, "parts", {"d": 2.6, "at": "board", "shape": "leaf", "c": ["green", "lime"], "n": 36, "from": "area", "area": 5.0, "rise": 1.2, "size": 0.07, "stagger": 1.6, "spin": 3}],
+    [0.6, "rays", {"d": 2.2, "at": "board", "c": "lime", "r": 4.0, "n": 16}]
+  ],
+  "snd": [
+    [0.0, "rumble", {"dur": 1.6}],
+    [0.3, "wind", {"dur": 2.2, "gain": 0.6}],
+    [0.6, "chime", {"root": 523, "gain": 0.5}],
+    [0.6, "choir", {"dur": 2.0, "root": 196, "gain": 0.4}]
+  ]
+}

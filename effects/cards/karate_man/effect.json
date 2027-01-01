@@ -1,0 +1,22 @@
+{
+  "names": ["カラテマン"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "flames", {"d": 2.4, "c": "red", "c2": "orange", "h": 0.45}],
+    [0.0, "aura", {"d": 2.4, "c": "red", "r": 1.1}],
+    [0.6, "rings", {"d": 0.5, "at": "tgt", "c": "orange", "n": 1, "r": 1.2, "w": 0.08}],
+    [0.9, "rings", {"d": 0.5, "at": "tgt", "c": "orange", "n": 1, "r": 1.4, "w": 0.08}],
+    [1.2, "rings", {"d": 0.6, "at": "tgt", "c": "red", "n": 1, "r": 1.8, "w": 0.12}],
+    [1.2, "parts", {"d": 1.0, "at": "tgt", "shape": "star", "c": ["yellow", "orange"], "n": 12, "spread": 1.2, "rise": 0.2, "size": 0.07, "stagger": 0.05}],
+    [1.2, "shake", {"d": 0.3, "px": 8}]
+  ],
+  "snd": [
+    [0.0, "fire", {"dur": 1.0, "gain": 0.5}],
+    [0.6, "punch", {}],
+    [0.9, "punch", {}],
+    [1.2, "punch", {}],
+    [1.2, "boom", {"dur": 0.6, "f_hi": 160, "gain": 0.6}]
+  ]
+}

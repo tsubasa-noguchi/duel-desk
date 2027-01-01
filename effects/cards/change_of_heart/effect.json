@@ -1,0 +1,16 @@
+{
+  "names": ["心変わり"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "frame", {"d": 2.4, "at": "tgt", "c": "pink"}],
+    [0.2, "parts", {"d": 1.6, "at": "tgt", "shape": "heart", "c": ["pink", "magenta"], "n": 10, "rise": 0.8, "size": 0.06, "stagger": 0.6}],
+    [0.6, "swap", {"d": 2.0, "c": "pink", "c2": "violet", "shape": "heart"}]
+  ],
+  "snd": [
+    [0.0, "heartbeat", {}],
+    [0.6, "zap", {"f0": 500, "f1": 1500, "gain": 0.5}],
+    [1.0, "chime", {"root": 880, "gain": 0.5}]
+  ]
+}

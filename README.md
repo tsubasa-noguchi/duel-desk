@@ -7,7 +7,7 @@
 
 **動画**：https://x.com/tbs_noguchi/status/2138117940927217691
 
-> *A DIY duel table: a cheap webcam recognizes the cards you place, and a projector plays summon effects, tracks life points and runs battles. You register your own cards. macOS only for now; UI is in Japanese. Unofficial fan project.*
+> *A DIY duel table: a cheap webcam recognizes the cards you place, and a projector plays summon effects, tracks life points and runs battles. You register your own cards. Built on macOS; Windows support is experimental. UI is in Japanese. Unofficial fan project.*
 
 ![机に映した盤面を、カメラの後ろから見たところ](docs/photos/board.jpg)
 
@@ -23,17 +23,17 @@
 
 - **うちの机に合わせて作ったものです。** 置き場所や明るさが変わると、調整が必要です。動作の保証やサポートはできません
 - **カードの写真・曲・映像は入っていません。** 自分のカードを撮って登録し、音は自分で用意してください（召喚などの基本の音は、プログラムが合成します）
-- 動かしたことがあるのは **Mac（Apple Silicon）だけ**です。カメラ・読み上げ・画面の切り替えに macOS の機能を使っているので、Windows や Linux ではそのままでは動きません
+- 机で動かしたことがあるのは **Mac（Apple Silicon）だけ**です。**Windows は試験対応**で、実際の机ではまだ確かめていません。動いた・動かなかったを教えてもらえると助かります。Linux には対応していません
 
 ## 必要なもの
 
 | もの | 使ったもの・条件 |
 |---|---|
-| Mac | Apple Silicon、Python 3.12 以上（3.14 で確認） |
+| Mac か Windows のパソコン | Python 3.12 以上（Mac の 3.14 で確認） |
 | Webカメラ | 1080p の USB カメラ。使ったのは [UGREEN FineCam Lite](https://www.amazon.co.jp/dp/B0C76ZD7KV)（購入時 約2,000円） |
 | プロジェクター | 斜めから映しても形を直せるもの（台形補正）。使ったのは [Philoent の小型プロジェクター](https://www.amazon.co.jp/dp/B0F5GQLNWP)（388g） |
-| Google Chrome | `/Applications` に入れておく。盤面の表示に使う |
-| ffmpeg | 映像ファイルの音を使う時だけ（`brew install ffmpeg`） |
+| Google Chrome | 盤面の表示に使う。Mac は `/Applications` に入れておく。Windows は Microsoft Edge でも可 |
+| ffmpeg | 映像ファイルの音を使う時だけ（Mac は `brew install ffmpeg`、Windows は `winget install ffmpeg`） |
 | 机とやぐら | 使った机は 100cm × 59cm。四隅に高さ 100cm の柱を立てて、カメラとプロジェクターを固定 |
 | （あると快適）暗幕 | やぐらの横に張る。使ったのは[窓用の遮光シート](https://www.amazon.co.jp/dp/B0D6788GN3) |
 | （あると快適）白い布 | 机に敷いて映す。使ったのは[撮影用の背景布 100×150cm](https://www.amazon.co.jp/dp/B0CTKK3ZKZ) |
@@ -41,6 +41,8 @@
 商品のリンクは、使ったものを示すためのものです（アフィリエイトではありません）。同じ条件なら、ほかの機種でも動くと思いますが、試していません。
 
 ## インストール
+
+### Mac
 
 ```sh
 git clone https://github.com/tsubasa-noguchi/duel-desk.git
@@ -53,6 +55,16 @@ python -m card_fx
 
 ブラウザでプレイ画面（http://127.0.0.1:8765/ ）が開きます。2回目からは `card-fx.command` のダブルクリックでも起動できます。
 初回は、ターミナルにカメラの使用を許可してください。
+
+### Windows（試験対応）
+
+1. [Python](https://www.python.org/downloads/) 3.12 以上を入れる（「Add python.exe to PATH」にチェック）
+2. このページの「Code」→「Download ZIP」で取って、展開する
+3. `card-fx.bat` をダブルクリックする（初回は準備に数分かかります）
+
+- プロジェクターは「画面の拡張」でつなぐ（Windows キー + P）。複製だと、盤面を出す画面が見つかりません
+- カメラが開かない時は、「設定」→「プライバシーとセキュリティ」→「カメラ」で、デスクトップアプリに許可する
+- セリフの読み上げには、日本語の音声が要ります。無ければ、読み上げだけが出ません
 
 ## カメラとプロジェクターの置き方（いちばん大事）
 
@@ -110,6 +122,10 @@ python -m card_fx
 
 市販の曲を使った場合、それを録画して公開すると権利の問題になることがあります。
 
+## エフェクトを作る
+
+カードごとの演出は `effects/` に、1枚1フォルダで入っています。フォルダを足すだけで、本体を触らずに新しい演出を作れます。作り方は [effects/README.md](effects/README.md) へ。
+
 ## 見分ける仕組み
 
 1. **先に種類で絞る**：枠の色で、通常・効果・融合・儀式・魔法・罠を分ける（`card_type.py`）
@@ -128,7 +144,9 @@ python -m card_fx
 | `src/card_fx/recognizer.py` | カードの切り出しと照合 |
 | `src/card_fx/battle.py` | バトル |
 | `src/card_fx/static/` | プレイ画面・調整画面・プロジェクターの画面 |
-| `scripts/` | カードのデータと演出の表を作るスクリプト、カメラの確認 |
+| `src/card_fx/osdep.py` | Mac と Windows で違う処理 |
+| `effects/` | カードごとの演出 |
+| `scripts/` | カードのデータを作る・演出を調べる・カメラを確認するスクリプト |
 
 コードは AI（Claude Code）に書いてもらいました。
 

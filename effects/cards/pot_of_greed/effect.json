@@ -1,0 +1,20 @@
+{
+  "names": ["強欲な壺"],
+  "dur": 2.8,
+  "tgt": "own_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 1.6, "name": "pot", "c": "green", "h": "lime", "size": 0.6, "motion": "wobble"}],
+    [0.0, "rays", {"d": 1.6, "c": "lime", "r": 1.6}],
+    [0.9, "parts", {"d": 1.0, "shape": "rock", "c": ["green", "lime"], "n": 16, "spread": 1.6, "rise": 0.3, "size": 0.06, "stagger": 0.05}],
+    [0.9, "flash", {"d": 0.2, "c": "200,255,200", "a": 0.3}],
+    [1.2, "cards", {"d": 1.4, "from": "tgt1", "to": "ownband", "n": 2, "c": "lime"}]
+  ],
+  "snd": [
+    [0.0, "laugh", {"dur": 0.8, "f": 160, "gain": 0.6}],
+    [0.0, "chime", {"root": 523, "n": 4, "gain": 0.5}],
+    [0.9, "glass", {"gain": 0.6}],
+    [1.2, "whoosh", {"dur": 0.5}],
+    [1.4, "whoosh", {"dur": 0.5}]
+  ]
+}

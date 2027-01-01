@@ -1,0 +1,17 @@
+{
+  "names": ["浅すぎた墓穴"],
+  "dur": 2.8,
+  "tgt": "both_gy",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.8, "a": 0.4}],
+    [0.0, "icon", {"d": 2.4, "at": "tgt", "name": "tombstone", "c": "gray", "h": "violet", "size": 0.45, "motion": "float"}],
+    [0.4, "mist", {"d": 2.2, "at": "tgt", "c": "violet", "area": 1.2, "a": 0.6}],
+    [0.6, "tendrils", {"d": 1.8, "at": "tgt", "c": "dark", "c2": "violet", "n": 4, "len": 0.8}]
+  ],
+  "snd": [
+    [0.0, "creak", {}],
+    [0.3, "ghost", {"dur": 2.0}],
+    [0.6, "rocks", {"dur": 0.8, "n": 6, "gain": 0.4}]
+  ]
+}

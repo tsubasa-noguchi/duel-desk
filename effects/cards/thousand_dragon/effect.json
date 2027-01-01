@@ -1,0 +1,17 @@
+{
+  "names": ["サウザンドドラゴン", "サウザンド・ドラゴン"],
+  "dur": 3.2,
+  "big": 0.9,
+  "fx": [
+    [0.0, "icon", {"d": 2.0, "name": "clock", "c": "gold", "size": 0.8, "motion": "pop"}],
+    [0.0, "vortex", {"d": 2.0, "c": "gold", "c2": "sand", "core": false, "dir": -1, "r": 1.6}],
+    [0.4, "parts", {"d": 2.6, "shape": "smoke", "c": ["sand", "gray"], "n": 16, "from": "edge", "rise": 0.8, "size": 0.2, "stagger": 1.2, "grow": 1.5}],
+    [1.2, "wings", {"d": 2.0, "c": "orange", "c2": "gold", "bone": "gold", "span": 1.4}],
+    [1.6, "rings", {"d": 1.4, "c": "gold", "n": 3, "r": 2.5}]
+  ],
+  "snd": [
+    [0.0, "clock", {"dur": 1.8}],
+    [1.2, "roar", {"dur": 1.2, "pitch": 70, "rasp": 1.0, "gain": 0.8}],
+    [1.6, "boom", {"dur": 1.2, "f_hi": 90, "crack": 0.3, "gain": 0.6}]
+  ]
+}

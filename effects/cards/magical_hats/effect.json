@@ -1,0 +1,19 @@
+{
+  "names": ["マジカルシルクハット"],
+  "dur": 2.8,
+  "tgt": "own_monsters,own_empty_monster:3",
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 1.0, "shape": "star", "c": ["yellow", "white"], "n": 14, "spread": 1.2, "rise": 0.4, "size": 0.05, "stagger": 0.3}],
+    [0.3, "icon", {"d": 2.4, "at": "tgt", "name": "hat", "c": "black", "h": "violet", "size": 0.4, "motion": "drop", "halo": true}],
+    [1.0, "swap", {"d": 1.6, "c": "violet", "c2": "yellow", "shape": "star"}]
+  ],
+  "snd": [
+    [0.0, "bells", {"dur": 0.8, "gain": 0.5}],
+    [0.6, "pop", {"f": 500}],
+    [0.7, "pop", {"f": 600}],
+    [0.8, "pop", {"f": 700}],
+    [1.0, "whoosh", {"dur": 0.5}],
+    [1.4, "whoosh", {"dur": 0.5}]
+  ]
+}

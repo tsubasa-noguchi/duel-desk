@@ -1,0 +1,22 @@
+{
+  "names": ["疾風の暗黒騎士ガイア", "暗黒騎士ガイア"],
+  "dur": 3.0,
+  "tgt": "opp_last_monster",
+  "big": 0.9,
+  "fx": [
+    [0.0, "streaks", {"d": 1.4, "c": "violet", "n": 26, "width": 1.8}],
+    [0.0, "tornado", {"d": 1.6, "c": "violet", "c2": "white", "h": 1.4}],
+    [0.2, "mist", {"d": 2.0, "c": "dark", "area": 1.8, "a": 0.5}],
+    [1.1, "shot", {"d": 0.35, "fly": 0.35, "c": "violet", "c2": "white", "size": 0.2}],
+    [1.45, "slash", {"d": 0.9, "at": "tgt", "c": "white", "n": 1, "ang": 0.0, "len": 2.2, "w": 0.2}],
+    [1.45, "rings", {"d": 0.8, "at": "tgt", "c": "violet", "n": 2, "r": 1.6}],
+    [1.45, "shake", {"d": 0.4, "px": 10}]
+  ],
+  "snd": [
+    [0.0, "gallop", {"dur": 1.4}],
+    [0.0, "wind", {"dur": 1.6, "gain": 0.6}],
+    [1.1, "whoosh", {"dur": 0.4, "lo": 300, "hi": 4000}],
+    [1.45, "slash", {"pitch": 1700}],
+    [1.45, "boom", {"dur": 1.0, "f_hi": 130, "crack": 0.3, "gain": 0.7}]
+  ]
+}

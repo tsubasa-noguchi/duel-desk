@@ -1,0 +1,18 @@
+{
+  "names": ["ものマネ幻想士"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.4, "name": "mask", "c": "silver", "h": "violet", "size": 0.5, "motion": "wobble"}],
+    [0.1, "mist", {"d": 2.4, "c": "violet", "area": 2.2, "a": 0.5}],
+    [0.3, "icon", {"d": 1.8, "name": "mask", "c": "violet", "size": 0.35, "dx": -1.1, "motion": "float"}],
+    [0.45, "icon", {"d": 1.8, "name": "mask", "c": "violet", "size": 0.35, "dx": 1.1, "motion": "float"}],
+    [0.5, "parts", {"d": 2.0, "shape": "twinkle", "c": ["violet", "white"], "n": 18, "from": "area", "area": 2.4, "rise": 0.5, "size": 0.05, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "zap", {"f0": 600, "f1": 1600, "dur": 0.5}],
+    [0.3, "bells", {"dur": 0.9, "root": 1400, "gain": 0.5}],
+    [0.2, "sparkle", {"dur": 1.6, "gain": 0.5}],
+    [0.0, "ghost", {"dur": 1.8, "gain": 0.4}]
+  ]
+}

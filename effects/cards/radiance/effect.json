@@ -1,0 +1,17 @@
+{
+  "names": ["聖なる輝き"],
+  "dur": 2.6,
+  "tgt": "all_monsters",
+  "big": 0.6,
+  "fx": [
+    [0.0, "rays", {"d": 2.4, "at": "board", "c": "white", "r": 4.0, "n": 20, "a": 0.25}],
+    [0.0, "flash", {"d": 0.3, "c": "255,255,230", "a": 0.4}],
+    [0.3, "frame", {"d": 2.0, "at": "tgt", "c": "gold"}],
+    [0.3, "parts", {"d": 2.0, "at": "board", "shape": "twinkle", "c": ["white", "gold"], "n": 30, "from": "area", "area": 5.0, "rise": 0.6, "size": 0.05, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 2.2, "root": 392}],
+    [0.0, "chime", {"root": 1568, "gain": 0.5}],
+    [0.3, "sparkle", {"dur": 1.8}]
+  ]
+}

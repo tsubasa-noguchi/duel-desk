@@ -1,0 +1,19 @@
+{
+  "names": ["クリッター"],
+  "dur": 2.6,
+  "tgt": "own_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.6, "a": 0.35}],
+    [0.0, "eyes", {"d": 2.4, "c": "yellow", "size": 0.08, "gap": 0.22, "fwd": 0.0}],
+    [0.15, "eyes", {"d": 2.2, "c": "yellow", "size": 0.08, "gap": 0.001, "fwd": 0.2}],
+    [0.6, "swap", {"d": 1.6, "c": "yellow", "c2": "gold", "shape": "card"}],
+    [0.5, "frame", {"d": 1.6, "at": "tgt", "c": "yellow"}]
+  ],
+  "snd": [
+    [0.0, "ghost", {"dur": 1.6, "gain": 0.5}],
+    [0.2, "chirp", {"f": 900}],
+    [0.6, "whoosh", {"dur": 0.5}],
+    [1.0, "chime", {"root": 660, "n": 3, "gain": 0.5}]
+  ]
+}

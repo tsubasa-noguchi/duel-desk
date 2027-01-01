@@ -1,0 +1,17 @@
+{
+  "names": ["アーマーリザード"],
+  "dur": 2.4,
+  "big": 0.6,
+  "fx": [
+    [0.0, "aura", {"d": 2.2, "c": "teal", "r": 1.0}],
+    [0.0, "parts", {"d": 2.2, "shape": "hex", "c": ["teal", "silver"], "n": 22, "from": "edge", "rise": 0.4, "size": 0.07, "stagger": 0.8}],
+    [0.3, "icon", {"d": 1.8, "name": "shield", "c": "teal", "size": 0.55, "motion": "pop"}],
+    [0.6, "rings", {"d": 1.0, "c": "silver", "n": 2, "r": 1.4}]
+  ],
+  "snd": [
+    [0.0, "rumble", {"dur": 0.8, "gain": 0.5}],
+    [0.3, "clang", {"pitch": 520}],
+    [0.35, "shield", {"gain": 0.7}],
+    [0.5, "slime", {"dur": 0.6, "gain": 0.3}]
+  ]
+}

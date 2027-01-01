@@ -1,0 +1,18 @@
+{
+  "names": ["ベビードラゴン", "ベビー・ドラゴン"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "wings", {"d": 2.4, "c": "orange", "c2": "yellow", "span": 0.8, "open": 0.4, "flapHz": 12, "size": 0.7}],
+    [0.3, "parts", {"d": 1.6, "shape": "flame", "c": ["orange", "yellow"], "n": 8, "spread": 0.6, "rise": 0.9, "size": 0.08, "stagger": 0.8}],
+    [0.5, "parts", {"d": 1.8, "shape": "heart", "c": ["pink", "orange"], "n": 8, "rise": 0.8, "size": 0.05, "stagger": 1.0}],
+    [0.0, "rings", {"d": 0.8, "c": "yellow", "n": 2, "r": 1.0, "w": 0.03}]
+  ],
+  "snd": [
+    [0.0, "whoosh", {"dur": 0.3, "lo": 400, "hi": 2000, "gain": 0.4}],
+    [0.25, "chirp", {"f": 1400}],
+    [0.5, "roar", {"dur": 0.5, "pitch": 330, "rasp": 0.3, "seed": 40, "gain": 0.6}],
+    [0.6, "fire", {"dur": 0.5, "gain": 0.3}],
+    [0.9, "pop", {"f": 1200, "gain": 0.4}]
+  ]
+}

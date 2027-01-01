@@ -1,0 +1,16 @@
+{
+  "names": ["偽物の罠", "偽物のワナ"],
+  "dur": 2.4,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 1.0, "name": "box", "c": "red", "size": 0.4, "motion": "wobble"}],
+    [0.6, "parts", {"d": 1.6, "shape": "star", "c": ["yellow", "pink", "sky", "lime"], "n": 26, "spread": 1.6, "rise": 0.4, "size": 0.05, "stagger": 0.05, "spin": 4}],
+    [0.6, "rings", {"d": 0.6, "c": "yellow", "n": 1, "r": 1.2}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 400}],
+    [0.6, "pop", {"f": 600}],
+    [0.65, "bells", {"dur": 0.8, "gain": 0.6}],
+    [0.7, "laugh", {"dur": 0.6, "f": 320, "gain": 0.4}]
+  ]
+}

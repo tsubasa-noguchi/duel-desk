@@ -1,0 +1,16 @@
+{
+  "names": ["砂塵の大竜巻"],
+  "dur": 2.8,
+  "tgt": "opp_last_st",
+  "big": 0.6,
+  "fx": [
+    [0.0, "tornado", {"d": 2.6, "at": "tgt", "c": "sand", "c2": "brown", "h": 2.0}],
+    [0.0, "mist", {"d": 2.6, "at": "tgt", "c": "sand", "area": 1.6, "a": 0.5}],
+    [0.8, "parts", {"d": 1.6, "at": "tgt", "shape": "card", "c": ["white", "sand"], "n": 4, "spread": 1.4, "rise": 1.0, "size": 0.12, "stagger": 0.1, "spin": 8}]
+  ],
+  "snd": [
+    [0.0, "wind", {"dur": 2.4}],
+    [0.0, "rumble", {"dur": 1.6, "gain": 0.5}],
+    [0.8, "glass", {"gain": 0.5}]
+  ]
+}

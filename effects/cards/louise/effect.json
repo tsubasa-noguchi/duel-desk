@@ -1,0 +1,15 @@
+{
+  "names": ["ルイーズ"],
+  "dur": 2.4,
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 2.2, "shape": "leaf", "c": ["green", "lime"], "n": 18, "from": "area", "area": 2.4, "rise": -0.8, "size": 0.06, "stagger": 1.0, "spin": 3}],
+    [0.2, "aura", {"d": 2.0, "c": "green", "r": 1.0}],
+    [0.5, "icon", {"d": 1.6, "name": "shield", "c": "green", "h": "lime", "size": 0.45, "motion": "pop"}]
+  ],
+  "snd": [
+    [0.0, "wind", {"dur": 1.6, "gain": 0.5}],
+    [0.5, "roar", {"dur": 0.6, "pitch": 220, "rasp": 0.5, "gain": 0.5}],
+    [0.6, "shield", {"gain": 0.6}]
+  ]
+}

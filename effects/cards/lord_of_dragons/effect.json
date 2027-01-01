@@ -1,0 +1,18 @@
+{
+  "names": ["ロード・オブ・ドラゴン－ドラゴンの支配者－", "ロード・オブ・ドラゴンードラゴンの支配者ー", "ロードオブドラゴン"],
+  "dur": 3.0,
+  "tgt": "own_monsters",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.4}],
+    [0.0, "icon", {"d": 2.6, "name": "flute", "c": "gold", "size": 0.45, "fwd": 0.3, "motion": "float"}],
+    [0.3, "parts", {"d": 2.4, "shape": "note", "c": ["gold", "violet"], "n": 14, "rise": 1.2, "size": 0.08, "stagger": 1.4}],
+    [0.6, "circle", {"d": 2.2, "c": "violet", "r": 0.9, "n": 7}],
+    [1.2, "dome", {"d": 1.6, "at": "tgt", "c": "violet", "r": 0.8}]
+  ],
+  "snd": [
+    [0.0, "notes", {"dur": 1.8, "root": 880, "seq": [0, 3, 7, 10, 7, 12, 15], "step": 0.2}],
+    [0.6, "choir", {"dur": 1.8, "root": 220, "minor": true, "gain": 0.5}],
+    [1.2, "shield", {"gain": 0.5}]
+  ]
+}

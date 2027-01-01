@@ -15,7 +15,6 @@ import json
 import os
 import queue
 import random
-import subprocess
 import threading
 import time
 from collections import deque
@@ -28,6 +27,7 @@ from .card_type import MONSTER, SPELL, TRAP, TYPE_LABELS, classify, color_word, 
 
 FIELD = "field"   # フィールドゾーンに表向きで置かれたカード（色に関係なくフィールドカード）
 
+from . import osdep
 from .audio import SoundBank, _to_stream_format, lp_count_duration, make_lp_sound, make_win_sound
 from .camera import Camera
 from .detector import DetectorConfig, Placement, PlacementDetector
@@ -75,7 +75,7 @@ CAMERA_KEYS = {"device", "width", "height", "fps"}
 DETECTOR_KEYS = {"roi", "min_area", "max_area", "settle_frames", "pixel_thresh", "motion_ratio", "card_long_px"}
 
 
-# カード別の追加演出の表は static/cardfx.json（cardfx.py が読む）。名前から演出を引く
+# カード別の追加演出の表は effects/（cardfx.py が読む）。名前から演出を引く
 from .cardfx import special_of  # noqa: E402
 
 
@@ -86,7 +86,7 @@ def label(name: str | None) -> str:
 def _open_csv(path: Path, header: list[str]):
     path.parent.mkdir(exist_ok=True)
     new = not path.exists()
-    f = path.open("a", newline="")
+    f = path.open("a", newline="", encoding="utf-8")
     w = csv.writer(f)
     if new:
         w.writerow(header)
@@ -103,7 +103,7 @@ class Engine:
 
         self.config = dict(DEFAULTS)
         try:
-            self.config.update(json.loads(self.config_path.read_text()))
+            self.config.update(json.loads(self.config_path.read_text(encoding="utf-8")))
         except (FileNotFoundError, json.JSONDecodeError):
             pass
 
@@ -262,7 +262,7 @@ class Engine:
     def _play_loop(self, key: str) -> None:
         """曲を BGM で繰り返し流す（繰り返しの頭は assets/sounds/<曲>.loop.json の loop_from、無ければ頭から）。"""
         try:
-            lf = float(json.loads((self.assets / "sounds" / f"{key}.loop.json").read_text())["loop_from"])
+            lf = float(json.loads((self.assets / "sounds" / f"{key}.loop.json").read_text(encoding="utf-8"))["loop_from"])
         except Exception:
             lf = 0.0
         self.bank.play(key, channel=BGM, loop=True, loop_from=lf)
@@ -310,7 +310,7 @@ class Engine:
         with self.lock:
             changed = {k for k, v in patch.items() if self.config.get(k) != v}
             self.config.update(patch)
-            self.config_path.write_text(json.dumps(self.config, indent=2, ensure_ascii=False))
+            self.config_path.write_text(json.dumps(self.config, indent=2, ensure_ascii=False), encoding="utf-8")
             if changed & CAMERA_KEYS:
                 self._restart_camera = True
             if changed & DETECTOR_KEYS:
@@ -325,7 +325,7 @@ class Engine:
     # ---- 素材・演出の割り当て -----------------------------------------------------------------
     def _read_effects(self) -> dict:
         try:
-            data = json.loads(self.effects_path.read_text())
+            data = json.loads(self.effects_path.read_text(encoding="utf-8"))
         except (FileNotFoundError, json.JSONDecodeError):
             return {}
         return {k: v for k, v in data.items() if isinstance(v, dict)}
@@ -357,7 +357,7 @@ class Engine:
         with self.lock:
             data = {}
             try:
-                data = json.loads(self.effects_path.read_text())
+                data = json.loads(self.effects_path.read_text(encoding="utf-8"))
             except (FileNotFoundError, json.JSONDecodeError):
                 pass
             entry = {}
@@ -372,7 +372,7 @@ class Engine:
             else:
                 data.pop(card, None)
             self.effects_path.parent.mkdir(parents=True, exist_ok=True)
-            self.effects_path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+            self.effects_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
     def media_lists(self) -> dict:
         with self.lock:
@@ -396,54 +396,28 @@ class Engine:
     def open_folder(self, which: str) -> None:
         path = self.assets / which
         path.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["open", str(path)], check=False)
+        osdep.open_path(path)
 
     # ---- プロジェクター（外部ディスプレイ）にステージを出す ----------------------------------------
-    CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-
-    @staticmethod
-    def _screens() -> list[dict]:
-        """接続中の画面（名前・左上の位置・大きさ。位置は画面全体の左上が原点）。先頭がメイン画面。"""
-        js = ('ObjC.import("AppKit"); var s=$.NSScreen.screens, o=[];'
-              'for (var i=0;i<s.count;i++){var f=s.objectAtIndex(i).frame;'
-              'o.push({name:ObjC.unwrap(s.objectAtIndex(i).localizedName),x:f.origin.x,y:f.origin.y,w:f.size.width,h:f.size.height});}'
-              'JSON.stringify(o)')
-        r = subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=10)
-        screens = json.loads(r.stdout or "[]")
-        if screens:   # macOS の座標は左下が原点なので、メイン画面の高さを基準に左上原点へ直す
-            main_h = screens[0]["h"]
-            for s in screens:
-                s["top"] = main_h - (s["y"] + s["h"])
-        return screens
-
     def open_stage_window(self, port: int) -> str:
         """外部ディスプレイ（プロジェクター）に、ステージを全画面で開く。開いた画面の名前を返す。"""
-        if not self.CHROME.exists():
-            raise ValueError("Google Chrome が見つかりません（/Applications に必要です）")
-        screens = self._screens()
+        osdep.find_browser()   # 無ければここで知らせる
+        screens = osdep.screens()
         if len(screens) < 2:
             raise ValueError("プロジェクター（外部ディスプレイ）が見つかりません。つながっているか確かめてください")
         s = screens[1]
         self.close_stage_window()
         self._resync_req = True   # 開き直す間は映像が消える・描き直す: 検知を止めて、開いた後に盤面を見直す
-        profile = self.assets / ".cache" / "stage-chrome"   # 普段の Chrome とは別の設定（タブ・ログインに触らない）
-        profile.mkdir(parents=True, exist_ok=True)
-        subprocess.Popen([str(self.CHROME), f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
-                          "--autoplay-policy=no-user-gesture-required", f"--app=http://127.0.0.1:{port}/stage",
-                          f"--window-position={int(s['x'])},{int(s['top'])}", f"--window-size={int(s['w'])},{int(s['h'])}",
-                          "--kiosk"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        osdep.open_app_window(self.assets / ".cache" / "stage-chrome", f"http://127.0.0.1:{port}/stage",
+                              int(s["x"]), int(s["top"]), int(s["w"]), int(s["h"]), kiosk=True)
         self.emit(type="info", text=f"ステージを「{s['name']}」に全画面で開きました")
         return s["name"]
 
     def close_stage_window(self) -> bool:
         """open_stage_window で開いたステージを閉じる（その専用の Chrome だけを終了する）。"""
-        profile = str(self.assets / ".cache" / "stage-chrome")
         # 映したボタンが消える: 閉じる前から押し判定を止める（SSE の切断に気づくまでの間に「押した」とならないよう）
         self._touch_pause_until = max(self._touch_pause_until, time.time() + 8.0)
-        r = subprocess.run(["pkill", "-f", f"user-data-dir={profile}"], check=False)   # 先頭が - だと pkill が引数と取り違える
-        if r.returncode == 0:
-            time.sleep(0.8)   # 終わるのを待ってから開き直す（同じ設定フォルダは同時に1つしか使えない）
-        return r.returncode == 0
+        return osdep.close_app_window(self.assets / ".cache" / "stage-chrome")
 
     # ---- 読み上げ（カードを出した時のセリフ） ---------------------------------------------------
     def voice_line(self, name: str | None, defense: bool = False, ctype: str = MONSTER, fusion: bool = False) -> str:
@@ -474,7 +448,7 @@ class Engine:
         return self.assets / ".cache" / "voice" / f"{key}.wav"
 
     def _make_voice(self, text: str) -> Path | None:
-        """macOS の say でセリフを wav にする（0.5〜1秒かかるので、カード登録時・起動時に作っておく）。"""
+        """OS の読み上げでセリフを wav にする（0.5〜1秒かかるので、カード登録時・起動時に作っておく）。"""
         path = self._voice_file(text)
         if path.exists():
             return path
@@ -482,11 +456,9 @@ class Engine:
         with self.lock:
             voice = str(self.config.get("voice") or "Kyoko")
         tmp = path.with_suffix(".tmp.wav")
-        r = subprocess.run(["say", "-v", voice, "-r", "200", "-o", str(tmp), "--file-format=WAVE",
-                            "--data-format=LEI16@48000", text], capture_output=True, timeout=20)
-        if r.returncode != 0 or not tmp.exists():
+        if not osdep.say_to_wav(text, voice, tmp):
             return None
-        tmp.rename(path)
+        tmp.replace(path)
         return path
 
     def _prepare_cardfx(self) -> None:
@@ -678,8 +650,6 @@ class Engine:
     # 空いているモンスターゾーンに、トークンの絵（ステージ）を守備表示のカードとして映し、バトルでは普通のモンスターとして扱う
     # （battle.py: 攻撃の対象になる、破壊されたら消える）。映した絵はカメラには「空のマス」と見えるよう、映した後に
     # そのマスを撮って見本にする（消したら元の見本に戻す）。リセット・初期画面・デュエル開始で全部消す。
-    TOKEN_FX = {"scapegoat": ("羊トークン", "sheep", 1.0), "multiply": ("クリボートークン", "kuriboh", 1.4)}
-    TOKEN_KILL_FX = {"dark_hole"}   # 対象のモンスターを全部破壊する演出: トークンも消す
 
     def _tokens_emit(self) -> None:
         # 札の攻守は、元々の数値ではなく効果（装備・フィールド・サイコロ・ギルファーなど）を受けた今の数値（battle.stats）。
@@ -770,7 +740,7 @@ class Engine:
 
     def _trap_negated(self, cell: int, name: str | None) -> bool:
         """表向きのサイコ・ショッカーが場にいる時に罠を表にした: 罠は発動できない。ショッカーから罠へ電撃・鎖・× と「無効」
-        （cardfx.json trap_negated）。罠の発動の演出・音・効果（対象・強化）は出さない。ショッカーがいなければ False。"""
+        （effects/system/trap_negated）。罠の発動の演出・音・効果（対象・強化）は出さない。ショッカーがいなければ False。"""
         from .cardfx import norm
         g = self.grid_det
         if g is None:
@@ -861,7 +831,7 @@ class Engine:
 
     def _special_fx(self, fx: str, cell: int | None, delay: float = 0.0, test: bool = False,
                     targets: list[int] | None = None, label: str | None = None) -> None:
-        """カード別の追加演出（cardfx.json）を delay 秒後に出す。cell はカメラのマス（test ならステージのマス）。
+        """カード別の追加演出（effects/）を delay 秒後に出す。cell はカメラのマス（test ならステージのマス）。
         対象のあるカード（落とし穴など）は、出す時の盤面から対象のマスを決めて一緒に送る（cardfx.targets）。"""
         from . import cardfx
         d = cardfx.table().get(fx)
@@ -878,19 +848,20 @@ class Engine:
             tg = targets if targets is not None else \
                 [self.stage_cell(k) for k in cardfx.targets(self, d.get("tgt"), cam)] if cam is not None and g is not None else []
             key = cardfx.sound_key(fx)
-            if key not in self.bank.sounds and isinstance(d.get("snd"), list):
-                cardfx.render_sounds(self.bank, only=[fx])   # まだ作っていない（起動直後）: その場で作る
+            if isinstance(d.get("snd"), list) and (key not in self.bank.sounds or cardfx.sound_stale(fx)):
+                cardfx.render_sounds(self.bank, only=[fx])   # まだ作っていない（起動直後）・書き直した: その場で作る
             if key in self.bank.sounds:
                 self.bank.play(key)
-            self.emit(type="stage", action="special", fx=fx, cell=sc, targets=tg, label=label)
+            self.emit(type="stage", action="special", fx=fx, cell=sc, targets=tg, label=label, rev=cardfx.rev())
             self._fx_pause_until = max(self._fx_pause_until, time.time() + d.get("dur", 3.0) + 0.2)   # 演出の絵をカードと間違えない
             if d.get("dice"):   # キャラクターが throw 秒にサイコロを投げる → 机の上を転がる → 出た目だけ強化・弱体化
                 self._dice_card(fx, d, sc, cam, tg, test)
-            if fx in self.TOKEN_FX and not test:
-                nm, kind, at = self.TOKEN_FX[fx]   # 演出で羊・クリボーが出てくる所（at 秒）で、トークンを盤面に残す
+            tk = d.get("tokens")
+            if isinstance(tk, dict) and not test:   # 演出で羊・クリボーが出てくる所（at 秒）で、トークンを盤面に残す
+                nm, kind, at = tk["name"], tk["kind"], float(tk.get("at", 1.0))
                 cams = [self.stage_cell(k) for k in tg]
                 threading.Timer(at, lambda: self.token_spawn(nm, kind, cams)).start()
-            if fx in self.TOKEN_KILL_FX and not test and self.tokens:
+            if d.get("kills_tokens") and not test and self.tokens:
                 kill = [k for k in (self.stage_cell(t) for t in tg) if k in self.tokens]
                 if kill:
                     threading.Timer(d.get("dur", 3.0) - 0.6, lambda: self.token_remove(kill, fx=True)).start()
@@ -910,7 +881,7 @@ class Engine:
         player = self._owner(cam) - 1 if cam is not None else 0
 
         def throw():
-            self.emit(type="roll", color=("red" if "skull" in fx else "blue"), kind="dice", result=result, text=f"サイコロ: {result}", player=player,
+            self.emit(type="roll", color=str(d.get("dice_color") or "blue"), kind="dice", result=result, text=f"サイコロ: {result}", player=player,
                       **{"from": "cell"}, cell=sc, scale=0.8)
             if "dice" in self.bank.sounds:
                 self.bank.play("dice")
@@ -1124,7 +1095,7 @@ class Engine:
         """assets/sounds/<sound>.loop.json: {"start": 刻みの始まり秒, "end": 締めの始まり秒, "period": 刻み1つの秒}"""
         p = self.assets / "sounds" / f"{sound}.loop.json"
         try:
-            d = json.loads(p.read_text())
+            d = json.loads(p.read_text(encoding="utf-8"))
             return float(d["start"]), float(d["end"]), float(d["period"])
         except Exception:
             return None
@@ -1177,18 +1148,13 @@ class Engine:
             self._close_pinch_window()
             # この動画は埋め込み再生が許可されていないので、YouTube のページそのものを専用の Chrome で開く
             # （メインの画面の左下に小さく。プロジェクターには出さない）
-            profile = self.assets / ".cache" / "pinch-chrome"
-            profile.mkdir(parents=True, exist_ok=True)
-            url = f"https://www.youtube.com/watch?v={vid}&t={start}s"
-            subprocess.Popen([str(self.CHROME), f"--user-data-dir={profile}", "--no-first-run",
-                              "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required",
-                              f"--app={url}", "--window-position=0,600", "--window-size=480,300"],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            osdep.open_app_window(self.assets / ".cache" / "pinch-chrome", f"https://www.youtube.com/watch?v={vid}&t={start}s",
+                                  0, 600, 480, 300)
             self.emit(type="info", text=f"ピンチ！ {who} のライフが {self.config.get('pinch_lp')} 以下（曲を流します）")
         threading.Thread(target=run, daemon=True).start()
 
     def _close_pinch_window(self) -> None:
-        subprocess.run(["pkill", "-f", f"user-data-dir={self.assets / '.cache' / 'pinch-chrome'}"], check=False)
+        osdep.close_app_window(self.assets / ".cache" / "pinch-chrome")
 
     def pinch_stop(self) -> None:
         if self._pinch_on:
@@ -1476,10 +1442,10 @@ class Engine:
         self.grid_det, self.grid_H = None, None
         if g:
             model = GridModel.from_json(g["model"])
-            empty = cv2.imread(str(self.grid_path)) if self.grid_path.exists() else None
+            empty = osdep.imread(str(self.grid_path)) if self.grid_path.exists() else None
             self.grid_det = GridDetector(model, empty)
             if self.grid_blank_path.exists():
-                self.grid_det.set_blank_ref(cv2.imread(str(self.grid_blank_path)))
+                self.grid_det.set_blank_ref(osdep.imread(str(self.grid_blank_path)))
                 self._refresh_blank_ref()
             self.grid_H = np.diag([fw, fh, 1.0]) @ np.float64(g["H"])
         self._build_touch()
@@ -1524,7 +1490,7 @@ class Engine:
         det = GridDetector(model)
         det.set_empty(det.rectify(frame, H))
         self.grid_path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(self.grid_path), det.empty)
+        osdep.imwrite(str(self.grid_path), det.empty)
         for f in self.grid_path.parent.glob("grid_empty.theme-*.png"):
             f.unlink()   # 校正し直すと位置が変わるので、絵柄ごとに取っておいた見本は使えない
         self._label_stale, self._stale_due, self._theme_recap = set(), {}, None
@@ -1783,7 +1749,7 @@ class Engine:
             det.last = None
             self._grid_pause = False
         det.set_blank_ref(img)
-        cv2.imwrite(str(self.grid_blank_path), img)
+        osdep.imwrite(str(self.grid_blank_path), img)
         self._refresh_blank_ref()
         return True
 
@@ -1969,8 +1935,8 @@ class Engine:
         det = self.grid_det
         with self.lock:
             if det is not None and det.empty_label is not None:
-                cv2.imwrite(str(self._theme_path(old)), det.empty_label)
-                cached = cv2.imread(str(self._theme_path(name))) if self._theme_path(name).exists() else None
+                osdep.imwrite(str(self._theme_path(old)), det.empty_label)
+                cached = osdep.imread(str(self._theme_path(name))) if self._theme_path(name).exists() else None
                 n = len(det.box)
                 if cached is not None and cached.shape == det.empty_label.shape:
                     det.empty_label[:] = cached
@@ -2022,7 +1988,7 @@ class Engine:
         if took:
             self._refresh_blank_ref()
             self._save_refs(gdet)
-            cv2.imwrite(str(self._theme_path(self.config.get("board_theme") or "classic")), gdet.empty_label)
+            osdep.imwrite(str(self._theme_path(self.config.get("board_theme") or "classic")), gdet.empty_label)
         self.emit(type="info", text=f"空のマスの見本を撮り直しました（{took} マス" + (f"、{skipped} マスは何か乗っていたので見送り" if skipped else "") + "）")
 
     def _theme_step(self, gdet: GridDetector, H, frame, n_stage) -> None:
@@ -2057,7 +2023,7 @@ class Engine:
             self._theme_recap = None
             self._refresh_blank_ref()
             self._save_refs(gdet)
-            cv2.imwrite(str(self._theme_path(self.config.get("board_theme") or "classic")), gdet.empty_label)
+            osdep.imwrite(str(self._theme_path(self.config.get("board_theme") or "classic")), gdet.empty_label)
             if self.touch is not None:
                 self.touch.reset()
         for k in list(stale):
@@ -2077,7 +2043,7 @@ class Engine:
                 del self._stale_due[k]
                 self._refresh_blank_ref()
                 self._save_refs(gdet)
-                cv2.imwrite(str(self._theme_path(self.config.get("board_theme") or "classic")), gdet.empty_label)
+                osdep.imwrite(str(self._theme_path(self.config.get("board_theme") or "classic")), gdet.empty_label)
 
     def set_proj_grid(self, show: bool | None = None, long: int | None = None, short: int | None = None,
                       square: bool | None = None, dark: bool | None = None, extra: bool | None = None,
@@ -2112,7 +2078,7 @@ class Engine:
         if frame is None or det is None:
             raise ValueError("先にマス目を設定してください")
         det.set_empty(det.rectify(frame, H))
-        cv2.imwrite(str(self.grid_path), det.empty)
+        osdep.imwrite(str(self.grid_path), det.empty)
         self._emit_blank()
         if not self._capture_blank() and self.grid_blank_path.exists():
             self.grid_blank_path.unlink()
@@ -2442,9 +2408,9 @@ class Engine:
         return name
 
     def _save_refs(self, gdet: GridDetector) -> None:
-        cv2.imwrite(str(self.grid_path), gdet.empty_label if gdet.empty_label is not None else gdet.empty)
+        osdep.imwrite(str(self.grid_path), gdet.empty_label if gdet.empty_label is not None else gdet.empty)
         if gdet.white_ref is not None:   # 全部白い見本（スポットの合成した見本は書かない）
-            cv2.imwrite(str(self.grid_blank_path), gdet.white_ref)
+            osdep.imwrite(str(self.grid_blank_path), gdet.white_ref)
 
     def _frame_ab(self, gdet: GridDetector, canon, quad: CardQuad):
         """カードそのものの枠の色（Lab の a, b − 128）: 切り出したカードを、校正の時に全部白くして撮った見本
@@ -2584,7 +2550,7 @@ class Engine:
 
     # ---- 墓地へ送られた時に発動するモンスター（クリッター・黒き森のウィッチなど）-----------------------------------
     # 墓地のカードは名前を照合しないので、少し前（GY_LINK_T 秒以内）に同じ持ち主のモンスターゾーンから取られた、名前の
-    # 分かっているモンスターが墓地の一番上に来たとみなす。そのカードの演出（cardfx.json）は召喚の時ではなく、墓地の演出の後に出す
+    # 分かっているモンスターが墓地の一番上に来たとみなす。そのカードの演出（effects/）は召喚の時ではなく、墓地の演出の後に出す
     GY_LINK_T = 20.0   # モンスターゾーンから取って墓地に置くまで（バトルの後に「墓地へ」と言われてから置くと 12 秒では足りなかった）
 
     @classmethod
@@ -2679,7 +2645,7 @@ class Engine:
 
     @staticmethod
     def _skin_frac(warp) -> float:
-        """切り出したカードのうち肌の色（明るい桃・橙で彩度が中くらい）の割合。2026-12-18 の記録で、魔法・罠ゾーンの
+        """切り出したカードのうち肌の色（明るい桃・橙で彩度が中くらい）の割合。試した結果、魔法・罠ゾーンの
         表のカード・裏面は 0.11 以下（ほとんど 0.05 以下）、手が乗ったまま「罠・不明」になったものの半分以上は 0.12 以上。
         モンスターは橙・黄土の枠が肌の色に近いので使わない。"""
         hsv = cv2.cvtColor(warp, cv2.COLOR_BGR2HSV)
@@ -3307,7 +3273,7 @@ class Engine:
                 st_bs = self.library.back_scores(warp)   # (裏面にいちばん近い, 表の登録にいちばん近い)
             if pat_back:
                 # まず表か裏かを模様で決める（裏面の登録に近く、表の登録より 0.05 以上近い）。裏面は盤面の光で茶色・赤みに
-                # 写り、色だけだと「罠」としていた（2026-12-18 の記録: 裏面の模様 0.49 以上、表のカード 0.28 以下）
+                # 写り、色だけだと「罠」としていた（記録: 裏面の模様 0.49 以上、表のカード 0.28 以下）
                 st_type = "裏向き"
                 self._diag(cell, s3="裏向き（裏面の模様）")
                 allowed = {"back"}
@@ -3349,7 +3315,7 @@ class Engine:
                                            upright=cell is not None and self.grid_det is not None and not quad.horizontal)
                     if role0 == "st" and m.name is None and st_bs is not None and st_bs[0] >= 0.25 and st_bs[0] >= st_bs[1]:
                         # 名前が分からず、表のどの登録カードよりも裏面に近い: 影・切り出しのずれで模様の点数が足りない裏面
-                        # （2026-12-18 の記録: 裏面なのに「罠」になったもの 裏面 0.30〜0.34・表 0.21〜0.22）
+                        # （記録: 裏面なのに「罠」になったもの 裏面 0.30〜0.34・表 0.21〜0.22）
                         st_type = "裏向き"
                         m = Match("_back", st_bs[0], st_bs[1], "_back", False)
                         self._diag(cell, s3=f"裏向き（表のどのカードより裏面に近い {st_bs[0]:.2f} ≥ {st_bs[1]:.2f}）")
@@ -3417,9 +3383,9 @@ class Engine:
             dd.mkdir(parents=True, exist_ok=True)
             tag = f"{time.strftime('%H%M%S')}_{cell}_a{ab[0]:.0f}_b{ab[1]:.0f}" + \
                 (f"_wa{ab_wb[0]:.0f}_wb{ab_wb[1]:.0f}" if ab_wb is not None else "") + f"_{mk_color}_{'F' if fusion else 'n'}"
-            cv2.imwrite(str(dd / f"{tag}.png"), warp)
+            osdep.imwrite(str(dd / f"{tag}.png"), warp)
             if ab_wb is not None and getattr(self, "_ring_vis", None) is not None:
-                cv2.imwrite(str(dd / f"{tag}_wb.png"), self._ring_vis)
+                osdep.imwrite(str(dd / f"{tag}_wb.png"), self._ring_vis)
             for old in sorted(dd.glob("*.png"))[:-60]:
                 old.unlink()
         except Exception:

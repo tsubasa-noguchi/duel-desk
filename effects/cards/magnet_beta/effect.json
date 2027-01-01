@@ -1,0 +1,16 @@
+{
+  "names": ["磁石の戦士β", "磁石の戦士ベータ"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.4, "name": "magnet", "c": "red", "size": 0.45, "fwd": 0.4, "motion": "pop"}],
+    [0.2, "field", {"d": 2.2, "c": "red", "c2": "orange", "w": 1.6}],
+    [0.4, "bolts", {"d": 1.8, "c": "red", "n": 5}],
+    [0.5, "parts", {"d": 1.8, "shape": "spark", "c": ["red", "white"], "n": 18, "from": "edge", "rise": 0.4, "size": 0.04, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 620}],
+    [0.2, "psychic", {"dur": 1.6, "gain": 0.5}],
+    [0.4, "crackle", {"dur": 1.2, "dens": 30, "gain": 0.4}]
+  ]
+}

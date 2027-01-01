@@ -282,7 +282,7 @@ def main() -> None:
     if "--fetch" in sys.argv or not OUT.exists():
         cards = fetch(registered())
     else:
-        cards = json.loads(OUT.read_text())["cards"]
+        cards = json.loads(OUT.read_text(encoding="utf-8"))["cards"]
     for name, d in cards.items():
         info = INFO.get(name, {})
         d["summary"] = info.get("summary", d.get("summary", ""))
@@ -290,7 +290,7 @@ def main() -> None:
         if not d["summary"]:
             print(f"要約なし: {name}")
     alias = {n: name for name, d in cards.items() for n in [name, d.get("en", "")] + d.get("names", []) if n}
-    OUT.write_text(json.dumps({"cards": cards, "alias": alias}, ensure_ascii=False, indent=1) + "\n")
+    OUT.write_text(json.dumps({"cards": cards, "alias": alias}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{OUT.relative_to(ROOT)}: {len(cards)} 枚")
 
 

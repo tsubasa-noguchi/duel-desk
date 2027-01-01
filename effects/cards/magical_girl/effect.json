@@ -1,0 +1,9 @@
+{
+  "names": ["ブラックマジシャンガール", "ブラック・マジシャン・ガール"],
+  "dur": 3.0,
+  "attack": "atk_dm_girl",
+  "bespoke": true,
+  "also": "magical_girl_glam",
+  "fx": [],
+  "snd": "magical"
+}

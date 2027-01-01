@@ -1,0 +1,19 @@
+{
+  "names": ["クリボー"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 2.5, "shape": "fluff", "c": ["150,100,60", "190,140,90", "120,80,50"], "n": 10, "spread": 1.4, "rise": 0.2, "size": 0.16, "life": 2.0, "stagger": 0.5, "wob": 9, "wobA": 0.08, "blend": "source-over"}],
+    [0.0, "parts", {"d": 2.4, "shape": "heart", "c": ["pink", "255,200,220"], "n": 12, "rise": 0.9, "size": 0.06, "stagger": 1.2}],
+    [0.1, "rings", {"d": 0.8, "c": "255,220,180", "n": 2, "gap": 0.25, "r": 1.2, "w": 0.03}],
+    [0.2, "parts", {"d": 2.2, "shape": "twinkle", "c": ["white", "yellow"], "n": 16, "from": "edge", "rise": 0.6, "size": 0.05, "stagger": 1.2}]
+  ],
+  "snd": [
+    [0.0, "pop", {"f": 700}],
+    [0.2, "chirp", {"f": 1600}],
+    [0.45, "pop", {"f": 900}],
+    [0.6, "chirp", {"f": 2000}],
+    [0.9, "boing", {"f": 360, "gain": 0.6}],
+    [0.2, "sparkle", {"dur": 1.4, "n": 14, "gain": 0.4}]
+  ]
+}

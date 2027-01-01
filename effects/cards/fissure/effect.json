@@ -1,0 +1,17 @@
+{
+  "names": ["地割れ"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "shake", {"d": 1.0, "px": 10}],
+    [0.0, "crack", {"d": 2.6, "at": "tgt", "c2": "orange", "len": 3.0, "ang": 0.15}],
+    [0.4, "hole", {"d": 2.2, "at": "tgt", "c": "brown"}],
+    [0.4, "parts", {"d": 1.6, "at": "tgt", "shape": "rock", "c": ["brown", "sand"], "n": 18, "spread": 1.4, "rise": 0.4, "size": 0.07, "stagger": 0.2}]
+  ],
+  "snd": [
+    [0.0, "rumble", {"dur": 1.8}],
+    [0.0, "rocks", {"dur": 1.4}],
+    [0.5, "fall", {"dur": 1.4, "gain": 0.6}]
+  ]
+}

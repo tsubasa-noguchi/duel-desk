@@ -12,12 +12,17 @@ import time
 import cv2
 import numpy as np
 
+from .osdep import camera_backends
+
 
 class Camera:
     def __init__(self, device: int, width: int, height: int, fps: int):
-        self.cap = cv2.VideoCapture(device, cv2.CAP_AVFOUNDATION)
+        for backend in camera_backends():
+            self.cap = cv2.VideoCapture(device, backend)
+            if self.cap.isOpened():
+                break
         if not self.cap.isOpened():
-            raise RuntimeError(f"デバイス {device} を開けませんでした（接続 / ターミナルのカメラ権限を確認）")
+            raise RuntimeError(f"デバイス {device} を開けませんでした（接続 / カメラの使用の許可を確認）")
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)

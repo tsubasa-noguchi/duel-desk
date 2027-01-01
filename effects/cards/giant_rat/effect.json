@@ -1,0 +1,14 @@
+{
+  "names": ["巨大ネズミ"],
+  "dur": 2.4,
+  "tgt": "own_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 2.2, "shape": "rat", "c": ["200,190,180", "170,130,90"], "n": 14, "from": "area", "area": 2.4, "rise": 0.2, "spread": 2.0, "size": 0.13, "stagger": 0.8, "wob": 16, "wobA": 0.05, "blend": "source-over"}],
+    [0.6, "frame", {"d": 1.4, "at": "tgt", "c": "gray"}]
+  ],
+  "snd": [
+    [0.0, "squeak", {"dur": 1.6, "n": 7}],
+    [0.2, "drums", {"dur": 1.0, "bpm": 700, "gain": 0.3}]
+  ]
+}

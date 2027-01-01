@@ -1,51 +1,128 @@
-"""カード別の追加演出の表（static/cardfx.json）を読み、カード名から演出を引く・対象のマスを決める・音を作る。
+"""カード別の演出（effects/）を読み、カード名から演出を引く・対象のマスを決める・音を作る。
 
-表の 1 件: "演出の名前": {
-  "names": [カード名（「・」・空白・長音の有無は問わない）], "dur": 秒, "tgt": 対象の決め方（下の TARGETS）,
-  "snd": [[開始秒, fxsound の部品, {引数}], ...] か 既にある音の名前（"dragon" など）, "big": 仕上げの迫力 0〜1.5,
-  "fx": [[開始秒, cardfx.js の部品, {引数}], ...]（bespoke なら stage.html の専用の演出）}
+  effects/cards/<演出の名前>/effect.json    カードの演出（ほかの人が足すのはここ）
+  effects/system/<演出の名前>/effect.json   攻撃・破壊などの共通の演出
+  effects/examples/<演出の名前>/             書き方のお手本
+  assets/effects/<演出の名前>/effect.json   自分だけの演出（公開しない）。同じカードがあればこちらを使う
+
+フォルダを置くだけで読み込む（起動したままでも 1 秒以内に読み直す）。書き方は effects/README.md。
+壊れた effect.json はその 1 つだけを飛ばし、ほかの演出は動く。
 """
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
 
-STATIC = Path(__file__).resolve().parent / "static"
-TABLE_PATH = STATIC / "cardfx.json"
+ROOT = Path(__file__).resolve().parents[2]
+DIRS = [ROOT / "effects" / "examples", ROOT / "effects" / "system", ROOT / "effects" / "cards", ROOT / "assets" / "effects"]   # 後ろが優先
+SOUND_EXT = (".wav", ".mp3", ".ogg", ".flac")
+ID_RE = re.compile(r"[a-z0-9_]+\Z")
 _lock = threading.Lock()
 _table: dict = {}
 _index: dict[str, str] = {}
-_mtime = 0.0
+_folders: dict[str, Path] = {}
+_sig: tuple | None = None
+_checked = 0.0
+_rev = 0
+_made: dict[str, str] = {}   # 作った音の元（書き直したら作り直す）
 
 
 def norm(name: str | None) -> str:
     return "".join(ch for ch in (name or "") if ch not in "・･ 　-ー－―「」").lower()
 
 
-def table() -> dict:
-    """表（変わっていれば読み直す）。"""
-    global _table, _index, _mtime
-    try:
-        m = TABLE_PATH.stat().st_mtime
-    except OSError:
-        return _table
-    if m != _mtime:
-        with _lock:
+def _scan() -> tuple:
+    """今ある演出のファイルと更新時刻。"""
+    out = []
+    for base in DIRS:
+        for p in sorted(base.glob("*/effect.js*")):
             try:
-                cards = json.loads(TABLE_PATH.read_text())["cards"]
-            except Exception as e:
-                print(f"[cardfx] 表を読めません: {e}", flush=True)
-                return _table
-            _table, _mtime = cards, m
-            _index = {norm(n): fx for fx, d in cards.items() for n in d.get("names", [])}
+                out.append((str(p), p.stat().st_mtime_ns))
+            except OSError:
+                pass   # 見ている間に消えた
+    return tuple(out)
+
+
+def read_effect(folder: Path) -> dict:
+    """effect.json を 1 つ読む。形がおかしければ ValueError。"""
+    d = json.loads((folder / "effect.json").read_text(encoding="utf-8"))
+    if not isinstance(d, dict):
+        raise ValueError("{ } で囲んだ形にしてください")
+    if not ID_RE.match(folder.name):
+        raise ValueError("フォルダの名前は、半角の小文字・数字・_ だけにしてください")
+    dur = d.setdefault("dur", 3.0)
+    if isinstance(dur, bool) or not isinstance(dur, (int, float)) or not 0 < dur <= 30:
+        raise ValueError("dur（長さ）は 0〜30 秒の数にしてください")
+    names = d.setdefault("names", [])
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise ValueError('names（カード名）は ["カード名"] の形にしてください')
+    d.setdefault("snd", [])
+    for key in ("fx", "snd"):
+        rows = d.setdefault(key, [])
+        if key == "snd" and isinstance(rows, str):
+            continue
+        ok = isinstance(rows, list) and all(
+            isinstance(r, list) and len(r) in (2, 3) and isinstance(r[0], (int, float)) and isinstance(r[1], str)
+            and (len(r) == 2 or isinstance(r[2], dict)) for r in rows)
+        if not ok:
+            raise ValueError(f'{key} は [[開始秒, "部品", {{引数}}], ...] の形にしてください')
+        d[key] = [[r[0], r[1], r[2] if len(r) == 3 else {}] for r in rows]
+    if (folder / "effect.js").exists():
+        d["js"] = True
+    return d
+
+
+def table() -> dict:
+    """演出の表（ファイルが変わっていれば読み直す）。"""
+    global _table, _index, _folders, _sig, _checked, _rev
+    now = time.monotonic()
+    if _sig is not None and now - _checked < 1.0:
+        return _table
+    with _lock:
+        if _sig is not None and now - _checked < 1.0:
+            return _table
+        sig = _scan()
+        _checked = time.monotonic()
+        if sig == _sig:
+            return _table
+        cards, index, folders = {}, {}, {}
+        for base in DIRS:
+            for p in sorted(base.glob("*/effect.json")):
+                try:
+                    d = read_effect(p.parent)
+                except (OSError, ValueError) as e:
+                    print(f"[effects] {p.parent.name} は使えません: {e}", flush=True)
+                    continue
+                cards[p.parent.name], folders[p.parent.name] = d, p.parent
+                index.update({norm(n): p.parent.name for n in d["names"]})
+        _table, _index, _folders, _sig = cards, index, folders, sig
+        _rev += 1
     return _table
+
+
+def rev() -> int:
+    """読み直した回数（ステージが、表を取り直すかどうかを決める）。"""
+    table()
+    return _rev
 
 
 def special_of(name: str | None) -> str | None:
     table()
     return _index.get(norm(name)) if name else None
+
+
+def script(fx: str) -> str | None:
+    """effect.js を、ほかの演出と名前がぶつからないように包んで返す。"""
+    if not table().get(fx, {}).get("js"):
+        return None
+    try:
+        src = (_folders[fx] / "effect.js").read_text(encoding="utf-8")
+    except (OSError, KeyError, UnicodeDecodeError):
+        return None
+    return f'(function (part) {{ "use strict";\n{src}\n}})(cfxPartFor({json.dumps(fx)}));\n'
 
 
 def sound_key(fx: str) -> str:
@@ -54,9 +131,37 @@ def sound_key(fx: str) -> str:
     return snd if isinstance(snd, str) else f"cfx_{fx}"
 
 
-def render_sounds(bank, only: list[str] | None = None) -> int:
-    """表の音（"snd" が部品の並び）を作って bank.sounds に入れる。assets/sounds/cfx_<名前>.* があればそちらを使う。"""
+def sound_file(fx: str) -> Path | None:
+    """演出のフォルダに置いた音（sound.wav など）。"""
+    table()
+    f = _folders.get(fx)
+    return next((f / f"sound{e}" for e in SOUND_EXT if (f / f"sound{e}").exists()), None) if f else None
+
+
+def _sound_src(fx: str, d: dict) -> str:
+    p = sound_file(fx)
+    return f"{p}:{p.stat().st_mtime_ns}" if p else json.dumps([d.get("snd"), d.get("dur"), d.get("big")])
+
+
+def sound_stale(fx: str) -> bool:
+    """作った後で、音の書き方や sound.* が変わったか。"""
+    return fx in _made and _made[fx] != _sound_src(fx, table().get(fx, {}))
+
+
+def make_sound(fx: str, d: dict):
+    """演出の音（48kHz・2ch）。フォルダの sound.* があればそれ、無ければ "snd" の部品から作る。"""
     from .fxsound import render
+    p = sound_file(fx)
+    if p is None:
+        return render(d["snd"], float(d["dur"]), seed=sum(map(ord, fx)) % 1000, big=float(d.get("big", 0.6)))
+    import soundfile as sf
+    from .audio import _to_stream_format
+    data, sr = sf.read(p, dtype="float32", always_2d=True)
+    return _to_stream_format(data, sr)
+
+
+def render_sounds(bank, only: list[str] | None = None) -> int:
+    """表の音を作って bank.sounds に入れる。assets/sounds/cfx_<名前>.* があればそちらを使う。"""
     n = 0
     for fx, d in list(table().items()):
         if only and fx not in only:
@@ -66,12 +171,13 @@ def render_sounds(bank, only: list[str] | None = None) -> int:
         if not isinstance(snd, list) or (key in bank.sounds and not only):
             continue
         try:
-            data = render(snd, float(d.get("dur", 3.0)), seed=sum(map(ord, fx)) % 1000, big=float(d.get("big", 0.6)))
+            data = make_sound(fx, d)
         except Exception as e:
-            print(f"[cardfx] 音を作れません {fx}: {e}", flush=True)
+            print(f"[effects] 音を作れません {fx}: {e}", flush=True)
             continue
         with bank._lock:
             bank.sounds[key] = data
+        _made[fx] = _sound_src(fx, d)
         n += 1
     return n
 

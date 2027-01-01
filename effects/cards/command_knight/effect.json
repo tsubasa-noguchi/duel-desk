@@ -1,0 +1,18 @@
+{
+  "names": ["コマンド・ナイト", "コマンドナイト"],
+  "dur": 2.8,
+  "tgt": "own_monsters",
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.6, "name": "sword", "c": "silver", "h": "gold", "size": 0.65, "fwd": 0.1, "motion": "pop"}],
+    [0.15, "icon", {"d": 2.45, "name": "shield", "c": "red", "h": "gold", "size": 0.4, "motion": "pop"}],
+    [0.4, "rays", {"d": 2.2, "c": "gold", "r": 1.8}],
+    [0.8, "arrows", {"d": 1.8, "at": "tgt", "c": "gold"}],
+    [0.8, "frame", {"d": 1.6, "at": "tgt", "c": "gold"}]
+  ],
+  "snd": [
+    [0.0, "fanfare", {"root": 392}],
+    [0.3, "clang", {"pitch": 1200, "gain": 0.5}],
+    [0.8, "chime", {"root": 784, "gain": 0.6}]
+  ]
+}

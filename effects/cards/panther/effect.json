@@ -1,0 +1,17 @@
+{
+  "names": ["パンサー"],
+  "dur": 2.4,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "streaks", {"d": 0.7, "c": "orange", "n": 16}],
+    [0.0, "eyes", {"d": 1.0, "c": "yellow", "size": 0.08, "gap": 0.18}],
+    [0.5, "claw", {"d": 1.0, "at": "tgt", "c": "orange"}],
+    [0.7, "claw", {"d": 1.0, "at": "tgt", "c": "yellow", "ang": 0.5}]
+  ],
+  "snd": [
+    [0.0, "roar", {"dur": 0.7, "pitch": 170, "rasp": 0.8, "gain": 0.7}],
+    [0.5, "slash", {"pitch": 2600}],
+    [0.7, "slash", {"pitch": 2300}]
+  ]
+}

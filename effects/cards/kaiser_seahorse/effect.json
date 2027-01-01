@@ -1,0 +1,16 @@
+{
+  "names": ["カイザー・シーホース", "カイザーシーホース"],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "waves", {"d": 2.6, "c": "cyan", "c2": "ice", "w": 3.4}],
+    [0.0, "parts", {"d": 2.6, "shape": "bubble", "c": ["ice", "cyan"], "n": 26, "from": "area", "area": 2.6, "rise": 1.1, "size": 0.05, "stagger": 1.4}],
+    [0.6, "icon", {"d": 1.6, "name": "sword", "c": "gold", "h": "cyan", "size": 0.55, "fwd": 0.4, "motion": "float"}],
+    [0.9, "rings", {"d": 1.2, "c": "cyan", "n": 3, "r": 1.8}]
+  ],
+  "snd": [
+    [0.0, "water", {"dur": 2.2}],
+    [0.6, "fanfare", {"root": 440, "gain": 0.6}],
+    [0.8, "chime", {"root": 1046, "gain": 0.4}]
+  ]
+}

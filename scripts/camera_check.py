@@ -67,7 +67,7 @@ def list_avfoundation_names() -> list[tuple[int, str]]:
 def probe_opencv_indices(max_index: int = 5) -> list[tuple[int, np.ndarray]]:
     found = []
     for idx in range(max_index + 1):
-        cap = cv2.VideoCapture(idx, cv2.CAP_AVFOUNDATION)
+        cap = cv2.VideoCapture(idx, (cv2.CAP_AVFOUNDATION if sys.platform == "darwin" else cv2.CAP_DSHOW))
         if not cap.isOpened():
             # AVFoundation のインデックスは 0 から連番なので、開けなければ以降も存在しない
             cap.release()
@@ -125,7 +125,7 @@ def cmd_list() -> None:
 
 class OpenCVSource:
     def __init__(self, device: int, width: int, height: int, fps: int):
-        self.cap = cv2.VideoCapture(device, cv2.CAP_AVFOUNDATION)
+        self.cap = cv2.VideoCapture(device, (cv2.CAP_AVFOUNDATION if sys.platform == "darwin" else cv2.CAP_DSHOW))
         if not self.cap.isOpened():
             raise RuntimeError(f"OpenCV でデバイス {device} を開けませんでした"
                                "（接続 / ターミナルのカメラ権限を確認）")

@@ -1,0 +1,16 @@
+{
+  "names": ["マジック・ランプ", "マジックランプ"],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.6, "name": "lamp", "c": "gold", "size": 0.45, "motion": "wobble"}],
+    [0.4, "mist", {"d": 2.4, "c": "violet", "area": 1.4, "a": 0.6, "rise": 1.2, "n": 10}],
+    [0.5, "parts", {"d": 2.2, "shape": "twinkle", "c": ["gold", "white"], "n": 18, "rise": 1.2, "size": 0.05, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 1500, "gain": 0.4}],
+    [0.4, "wind", {"dur": 1.6, "gain": 0.6}],
+    [0.5, "sparkle", {"dur": 1.6, "gain": 0.6}],
+    [0.8, "laugh", {"dur": 0.8, "f": 200, "gain": 0.3}]
+  ]
+}

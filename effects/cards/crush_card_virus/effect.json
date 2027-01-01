@@ -1,0 +1,18 @@
+{
+  "names": ["死のデッキ破壊ウイルス", "死のデッキ破壊ウィルス"],
+  "dur": 3.0,
+  "tgt": "opp_monsters,opp_deck",
+  "big": 0.8,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.5, "c": "10,15,0"}],
+    [0.0, "mist", {"d": 2.8, "at": "opp", "c": "50,70,10", "area": 3.6, "a": 0.6}],
+    [0.0, "parts", {"d": 2.8, "at": "opp", "shape": "virus", "c": ["toxic", "violet"], "n": 30, "from": "area", "area": 4.0, "rise": 0.2, "size": 0.08, "stagger": 1.4}],
+    [0.8, "frame", {"d": 2.0, "at": "tgt", "c": "toxic", "hz": 5}],
+    [1.6, "parts", {"d": 1.2, "at": "tgt", "shape": "card", "c": ["white", "toxic"], "n": 3, "spread": 1.0, "rise": -0.3, "size": 0.12, "stagger": 0.1}]
+  ],
+  "snd": [
+    [0.0, "swarm", {"dur": 2.6, "f": 110}],
+    [0.0, "slime", {"dur": 2.0, "gain": 0.6}],
+    [0.8, "darkpad", {"dur": 2.0, "root": 49, "gain": 0.6}]
+  ]
+}

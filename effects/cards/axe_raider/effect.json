@@ -1,0 +1,18 @@
+{
+  "names": ["アックスレイダー"],
+  "dur": 2.4,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 0.9, "name": "axe", "c": "silver", "h": "orange", "size": 0.6, "fwd": 0.3, "motion": "spin", "spin": -9}],
+    [0.55, "slash", {"d": 0.7, "c": "orange", "n": 1, "ang": 1.2, "len": 2.0, "w": 0.18}],
+    [0.75, "crack", {"d": 1.5, "c2": "orange", "len": 1.8, "ang": 1.4}],
+    [0.75, "shake", {"d": 0.4, "px": 8}],
+    [0.75, "parts", {"d": 1.4, "shape": "rock", "c": ["brown", "sand"], "n": 16, "rise": 0.2, "spread": 1.4, "size": 0.07, "stagger": 0.1}]
+  ],
+  "snd": [
+    [0.0, "whoosh", {"dur": 0.6, "lo": 200, "hi": 1500}],
+    [0.6, "slash", {"pitch": 1800}],
+    [0.75, "stomp", {}],
+    [0.8, "rocks", {"dur": 0.8, "n": 10, "gain": 0.6}]
+  ]
+}

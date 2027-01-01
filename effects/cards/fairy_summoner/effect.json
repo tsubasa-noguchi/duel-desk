@@ -1,0 +1,15 @@
+{
+  "names": ["幻想召喚師"],
+  "dur": 3.0,
+  "big": 0.6,
+  "fx": [
+    [0.0, "circle", {"d": 2.8, "c": "violet", "r": 1.0, "n": 6}],
+    [0.6, "pillar", {"d": 2.0, "c": "violet", "c2": "white", "w": 0.5}],
+    [0.6, "parts", {"d": 2.2, "shape": "twinkle", "c": ["violet", "white", "pink"], "n": 24, "rise": 1.4, "size": 0.05, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 2.2, "root": 262}],
+    [0.6, "zap", {"f0": 400, "f1": 2000, "dur": 0.6}],
+    [0.7, "sparkle", {"dur": 1.6}]
+  ]
+}

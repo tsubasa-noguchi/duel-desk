@@ -1,0 +1,25 @@
+{
+  "note": "デビル・フランケンを召喚した時（効果は帯の「効果発動」で別に出す。名前なし: engine.summon_special が <id>_summon を使う）: 実験室の雷: 暗くなって緑の稲妻がカードに落ち、電気の輪と火花、ボルトのような目が光って起き上がる サイコ・ショッカーがいる間に罠を表にした: 罠は使えない。出すのはショッカーのマス（src）から対象＝罠のマス（tgt）へ。 ショッカーの目が光り、紫の電撃が罠へ飛んで、鎖が巻き付き、赤い × で斬られて「無効」。名前なし（engine._trap_negated が出す）",
+  "names": [],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "eyes", {"d": 1.4, "c": "red", "size": 0.1, "gap": 0.22, "fwd": 0.0}],
+    [0.0, "aura", {"d": 1.6, "c": "violet", "r": 0.8}],
+    [0.2, "shot", {"d": 0.45, "fly": 0.45, "c": "violet", "c2": "white", "size": 0.18, "shape": "orb", "arc": 0.0}],
+    [0.6, "bolts", {"d": 0.8, "at": "tgt", "c": "violet", "n": 5, "len": 0.7}],
+    [0.6, "chains", {"d": 2.1, "at": "tgt", "c": "violet", "n": 2}],
+    [0.95, "slash", {"d": 0.6, "at": "tgt", "n": 1, "ang": 0.8, "len": 1.2, "w": 0.14, "c": "crimson"}],
+    [1.08, "slash", {"d": 0.6, "at": "tgt", "n": 1, "ang": -0.8, "len": 1.2, "w": 0.14, "c": "crimson"}],
+    [1.1, "label", {"d": 1.6, "at": "tgt", "text": "無効", "size": 0.36, "c": "255,90,90", "fwd": 0.0, "here": true}],
+    [1.1, "parts", {"d": 1.0, "at": "tgt", "shape": "spark", "c": ["violet", "white"], "n": 18, "spread": 1.0, "rise": 0.1, "size": 0.04, "stagger": 0.2}]
+  ],
+  "snd": [
+    [0.15, "zap", {"dur": 0.5, "gain": 0.6}],
+    [0.6, "chains", {"dur": 0.8, "gain": 0.6}],
+    [0.95, "slash", {"gain": 0.8}],
+    [1.08, "slash", {"gain": 0.8}],
+    [1.1, "clang", {"gain": 0.6}],
+    [1.2, "darkpad", {"dur": 1.4, "root": 49, "gain": 0.4}]
+  ]
+}

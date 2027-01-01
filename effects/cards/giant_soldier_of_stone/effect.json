@@ -1,0 +1,17 @@
+{
+  "names": ["岩石の巨兵"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "shake", {"d": 0.8, "px": 8}],
+    [0.0, "crack", {"d": 1.6, "c2": "sand", "len": 2.2, "ang": 0.2}],
+    [0.0, "parts", {"d": 2.4, "shape": "rock", "c": ["gray", "brown", "sand"], "n": 20, "spread": 1.6, "rise": 0.5, "size": 0.08, "stagger": 0.4}],
+    [0.4, "icon", {"d": 2.0, "name": "shield", "c": "gray", "h": "sand", "size": 0.5, "motion": "drop"}]
+  ],
+  "snd": [
+    [0.0, "stomp", {}],
+    [0.0, "rocks", {"dur": 1.4}],
+    [0.4, "rumble", {"dur": 1.2, "gain": 0.6}],
+    [0.75, "clang", {"pitch": 300, "gain": 0.5}]
+  ]
+}

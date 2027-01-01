@@ -1,0 +1,33 @@
+{
+  "names": [],
+  "dur": 4.4,
+  "big": 1.5,
+  "hit": 2.7,
+  "fx": [
+    [0.0, "dim", {"d": 4.0, "a": 0.65}],
+    [0.0, "dragon", {"d": 4.0, "kind": "ultimate", "size": 1.75, "breath": 2.35, "breathDur": 1.1, "aim": "oppband"}],
+    [1.5, "orb", {"d": 0.85, "c": "blue", "c2": "ice", "fwd": 1.2, "r": 0.16, "grow": 0.7}],
+    [2.35, "beam", {"d": 1.05, "to": "oppband", "c": "blue", "c2": "ice", "w": 0.38, "from": 1.2}],
+    [2.35, "beam", {"d": 1.05, "to": "oppband", "c": "blue", "c2": "ice", "w": 0.3, "from": 0.95, "ox": -0.7, "ang": 0.3}],
+    [2.35, "beam", {"d": 1.05, "to": "oppband", "c": "blue", "c2": "ice", "w": 0.3, "from": 0.95, "ox": 0.7, "ang": -0.3}],
+    [2.7, "boom", {"d": 1.2, "at": "oppband", "c": "blue", "c2": "white", "r": 1.35}],
+    [2.7, "rings", {"d": 1.1, "at": "oppband", "c": "ice", "n": 4, "gap": 0.1, "r": 2.8}],
+    [2.7, "flash", {"d": 0.35, "c": "220,240,255", "a": 0.35}],
+    [2.7, "shake", {"d": 0.9, "px": 22}],
+    [0.0, "label", {"d": 1.2, "at": "board", "text": "ダイレクトアタック！", "size": 0.3, "c": "gold", "fwd": 0}],
+    [2.7, "flash", {"d": 0.4, "c": "255,80,60", "a": 0.45}],
+    [2.7, "shake", {"d": 0.6, "px": 18}],
+    [2.7, "rings", {"d": 1.0, "at": "oppband", "c": "red", "n": 3, "gap": 0.15, "r": 2.6}]
+  ],
+  "snd": [
+    [0.0, "rumble", {"dur": 1.6, "gain": 0.8}],
+    [0.3, "roar", {"dur": 1.0, "pitch": 100, "rasp": 0.4, "seed": 3, "gain": 0.7}],
+    [0.6, "roar", {"dur": 1.0, "pitch": 80, "rasp": 0.5, "seed": 4, "gain": 0.7}],
+    [0.9, "roar", {"dur": 1.2, "pitch": 65, "rasp": 0.6, "seed": 6}],
+    [1.5, "charge", {"dur": 0.85, "f0": 150, "f1": 1400, "gain": 0.8}],
+    [2.35, "beam", {"dur": 1.1, "base": 200, "gain": 1.1}],
+    [2.7, "boom", {"dur": 1.5, "f_hi": 90, "gain": 1.3}],
+    [2.7, "boom", {"dur": 1.2, "f_hi": 90, "gain": 1.1}],
+    [2.75, "punch", {"gain": 0.9}]
+  ]
+}

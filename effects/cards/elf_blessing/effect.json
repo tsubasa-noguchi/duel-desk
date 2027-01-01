@@ -1,0 +1,16 @@
+{
+  "names": ["ホーリー・エルフの祝福", "ホーリーエルフの祝福"],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "rays", {"d": 2.6, "at": "own", "c": "white", "r": 3.0}],
+    [0.0, "wings", {"d": 2.4, "kind": "angel", "c": "white", "c2": "sky", "span": 1.2}],
+    [0.3, "parts", {"d": 2.4, "at": "ownband", "shape": "twinkle", "c": ["white", "sky", "gold"], "n": 26, "from": "area", "area": 3.0, "rise": 1.0, "size": 0.05, "stagger": 1.2}],
+    [0.6, "arrows", {"d": 1.8, "at": "ownband", "c": "lime"}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 2.4, "root": 349}],
+    [0.3, "chime", {"root": 1046}],
+    [0.6, "sparkle", {"dur": 1.8}]
+  ]
+}

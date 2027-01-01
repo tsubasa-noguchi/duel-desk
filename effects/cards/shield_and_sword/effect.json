@@ -1,0 +1,18 @@
+{
+  "names": ["右手に盾を左手に剣を"],
+  "dur": 2.8,
+  "tgt": "all_monsters",
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.6, "name": "shield", "c": "blue", "size": 0.4, "dx": -0.5, "motion": "spin", "spin": 4}],
+    [0.0, "icon", {"d": 2.6, "name": "sword", "c": "red", "size": 0.45, "dx": 0.5, "motion": "spin", "spin": -4}],
+    [0.6, "swap", {"d": 1.8, "c": "red", "c2": "blue"}],
+    [0.6, "frame", {"d": 1.8, "at": "tgt", "c": "violet", "hz": 6}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 900}],
+    [0.3, "clang", {"pitch": 600}],
+    [0.6, "zap", {"f0": 500, "f1": 1500}],
+    [1.0, "zap", {"f0": 1500, "f1": 500}]
+  ]
+}

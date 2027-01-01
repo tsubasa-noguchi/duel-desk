@@ -1,0 +1,18 @@
+{
+  "names": ["ブラッド・ヴォルス", "ブラッドヴォルス"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "aura", {"d": 2.4, "c": "blood", "r": 1.1}],
+    [0.0, "icon", {"d": 1.2, "name": "axe", "c": "silver", "h": "blood", "size": 0.55, "fwd": 0.3, "motion": "wobble"}],
+    [0.7, "slash", {"d": 0.8, "at": "tgt", "c": "blood", "n": 2, "gap": 0.12, "len": 1.7, "w": 0.16}],
+    [0.8, "parts", {"d": 1.4, "at": "tgt", "shape": "drop", "c": ["blood", "red"], "n": 14, "spread": 1.2, "rise": -0.5, "size": 0.05, "stagger": 0.1}]
+  ],
+  "snd": [
+    [0.0, "laugh", {"dur": 0.8, "f": 180, "gain": 0.5}],
+    [0.7, "slash", {"pitch": 1500}],
+    [0.82, "slash", {"pitch": 1300}],
+    [0.85, "drip", {"dur": 0.8, "gain": 0.4}]
+  ]
+}

@@ -1,4 +1,4 @@
-// ステージ（stage.html）の初期画面・デュエル開始・決着の演出（2026-12-19 に stage.html から分けた）。
+// ステージ（stage.html）の初期画面・デュエル開始・決着の演出（stage.html から分けた）。
 // stage.html の本体の <script> より先に読む（idleOn などを本体の関数が使うため）。中の関数は本体の関数（gridLayout・
 // shakeBoard・drawDie3D など）を使うが、呼ばれるのは読み込みが済んでから。
 // ---- 初期画面（「デュエル開始」を待つ）とデュエル開始の演出 ----
@@ -117,7 +117,7 @@ function drawDeckFx(now) {
       g.save(); g.translate(cx, cy); if (f.p === 1) g.rotate(Math.PI);
       g.translate(0, -h * 0.72); g.scale(sc, sc); g.globalAlpha = a;
       const fs = Math.min(h * 0.26, w * 0.32);
-      g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = `900 ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
       g.lineWidth = fs * 0.16; g.strokeStyle = "#1c1206"; g.strokeText("デッキセット！", 0, 0);
       const gr = g.createLinearGradient(0, -fs / 2, 0, fs / 2); gr.addColorStop(0, "#fffbeb"); gr.addColorStop(0.5, "#fde047"); gr.addColorStop(1, "#f59e0b");
       g.shadowColor = "#f59e0b"; g.shadowBlur = 18; g.fillStyle = gr; g.fillText("デッキセット！", 0, 0);

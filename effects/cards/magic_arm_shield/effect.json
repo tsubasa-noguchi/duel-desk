@@ -1,0 +1,18 @@
+{
+  "names": ["マジックアーム・シールド", "マジックアームシールド"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "gears", {"d": 2.4, "c": "silver", "spread": 0.9}],
+    [0.3, "shot", {"d": 0.6, "fly": 0.6, "c": "silver", "c2": "white", "size": 0.3, "shape": "hand"}],
+    [0.9, "chains", {"d": 1.6, "at": "tgt", "c": "silver", "n": 1}],
+    [1.2, "swap", {"d": 1.4, "c": "silver", "c2": "cyan"}]
+  ],
+  "snd": [
+    [0.0, "machine", {"dur": 1.6}],
+    [0.3, "whoosh", {"dur": 0.6}],
+    [0.9, "clang", {"pitch": 700}],
+    [1.0, "chains", {"dur": 0.6, "gain": 0.6}]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "names": ["落とし穴"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "frame", {"d": 0.6, "at": "tgt", "c": "red", "hz": 20}],
+    [0.3, "shake", {"d": 0.5, "px": 6}],
+    [0.3, "hole", {"d": 2.4, "at": "tgt", "c": "brown"}],
+    [0.8, "rings", {"d": 0.8, "at": "tgt", "c": "sand", "n": 1, "r": 0.8, "r0": 0.6}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 500, "gain": 0.6}],
+    [0.3, "rocks", {"dur": 0.8, "n": 8}],
+    [0.6, "fall", {"dur": 1.6}],
+    [0.4, "laugh", {"dur": 0.6, "f": 280, "gain": 0.3}]
+  ]
+}

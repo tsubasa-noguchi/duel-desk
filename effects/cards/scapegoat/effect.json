@@ -1,0 +1,20 @@
+{
+  "names": ["スケープ・ゴート", "スケープゴート"],
+  "dur": 2.8,
+  "tgt": "own_empty_monster:4",
+  "big": 0.6,
+  "tokens": {"name": "羊トークン", "kind": "sheep", "at": 1.0},
+  "fx": [
+    [0.0, "parts", {"d": 1.0, "shape": "fluff", "c": ["pink", "sky", "yellow", "white"], "n": 4, "spread": 0.8, "rise": 0.2, "size": 0.12, "stagger": 0.2, "blend": "source-over"}],
+    [0.4, "rings", {"d": 0.8, "at": "tgt", "c": "pink", "n": 1, "r": 0.9}],
+    [0.45, "parts", {"d": 2.2, "at": "tgt", "shape": "goat", "c": ["pink", "sky", "yellow", "white"], "n": 1, "spread": 0.01, "rise": 0.0, "size": 0.32, "stagger": 0.0, "life": 2.2, "wob": 8, "wobA": 0.03, "blend": "source-over"}]
+  ],
+  "snd": [
+    [0.4, "pop", {"f": 800}],
+    [0.55, "pop", {"f": 950}],
+    [0.7, "pop", {"f": 700}],
+    [0.85, "pop", {"f": 1100}],
+    [0.6, "chirp", {"f": 900, "gain": 0.6}],
+    [0.9, "chirp", {"f": 1100, "gain": 0.6}]
+  ]
+}

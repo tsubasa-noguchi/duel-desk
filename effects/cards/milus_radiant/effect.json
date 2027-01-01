@@ -1,0 +1,17 @@
+{
+  "names": ["ミリス・レディエント", "ミリスレディエント"],
+  "dur": 2.6,
+  "tgt": "all_monsters",
+  "big": 0.6,
+  "fx": [
+    [0.0, "rays", {"d": 2.4, "c": "yellow", "r": 2.0}],
+    [0.0, "aura", {"d": 2.4, "c": "gold", "r": 1.2}],
+    [0.4, "parts", {"d": 2.0, "shape": "twinkle", "c": ["yellow", "white"], "n": 20, "rise": 1.0, "size": 0.05, "stagger": 1.0}],
+    [0.8, "arrows", {"d": 1.6, "at": "tgt", "c": "yellow"}]
+  ],
+  "snd": [
+    [0.0, "chime", {"root": 880}],
+    [0.4, "sparkle", {"dur": 1.6, "gain": 0.6}],
+    [0.8, "chirp", {"f": 1500, "gain": 0.4}]
+  ]
+}

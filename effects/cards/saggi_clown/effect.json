@@ -1,0 +1,15 @@
+{
+  "names": ["闇・道化師のサギー", "闇道化師のサギー"],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.6, "name": "mask", "c": "white", "h": "violet", "size": 0.5, "motion": "wobble"}],
+    [0.2, "parts", {"d": 2.4, "shape": "card", "c": ["violet", "red", "white"], "n": 14, "spread": 1.8, "rise": 0.6, "size": 0.14, "stagger": 0.8, "spin": 3}],
+    [0.3, "parts", {"d": 2.2, "shape": "star", "c": ["yellow", "magenta"], "n": 16, "spread": 1.6, "rise": 0.8, "size": 0.05, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "bells", {"dur": 1.4}],
+    [0.2, "laugh", {"dur": 1.0, "f": 300, "gain": 0.6}],
+    [0.4, "sparkle", {"dur": 1.4, "gain": 0.4}]
+  ]
+}

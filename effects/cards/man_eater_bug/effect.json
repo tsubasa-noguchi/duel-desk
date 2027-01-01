@@ -1,0 +1,17 @@
+{
+  "names": ["人食い虫"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 1.0, "shape": "bug", "c": ["green", "lime"], "n": 14, "spread": 0.6, "rise": 0.3, "size": 0.06, "stagger": 0.4}],
+    [0.5, "shot", {"d": 0.6, "fly": 0.6, "c": "green", "c2": "lime", "size": 0.14, "arc": 0.4, "shape": "bug"}],
+    [1.0, "parts", {"d": 1.6, "at": "tgt", "shape": "bug", "c": ["green", "lime", "toxic"], "n": 24, "from": "edge", "rise": 0.2, "size": 0.06, "stagger": 0.4, "wob": 14}],
+    [1.0, "frame", {"d": 1.6, "at": "tgt", "c": "green", "hz": 20}]
+  ],
+  "snd": [
+    [0.0, "swarm", {"dur": 2.4, "f": 220}],
+    [1.0, "slime", {"dur": 1.2, "gain": 0.7}],
+    [1.2, "crackle", {"dur": 0.8, "dens": 40, "gain": 0.4}]
+  ]
+}

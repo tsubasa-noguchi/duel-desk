@@ -1,0 +1,15 @@
+{
+  "names": ["巨大化"],
+  "dur": 2.6,
+  "tgt": "own_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "rings", {"d": 1.4, "at": "tgt", "c": "orange", "n": 3, "gap": 0.25, "r0": 0.3, "r": 1.4}],
+    [0.2, "arrows", {"d": 2.2, "at": "tgt", "c": "orange"}],
+    [0.2, "aura", {"d": 2.2, "at": "tgt", "c": "red", "r": 1.4, "pulse": 6}]
+  ],
+  "snd": [
+    [0.0, "charge", {"dur": 1.2, "f0": 100, "f1": 600}],
+    [1.1, "boom", {"dur": 0.8, "f_hi": 100, "crack": 0.2, "gain": 0.6}]
+  ]
+}

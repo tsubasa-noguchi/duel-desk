@@ -1,0 +1,19 @@
+{
+  "names": ["天使の施し"],
+  "dur": 2.8,
+  "tgt": "own_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "rays", {"d": 2.6, "c": "white", "r": 2.0}],
+    [0.0, "wings", {"d": 2.6, "kind": "angel", "c": "white", "c2": "gold", "span": 1.4}],
+    [0.3, "parts", {"d": 2.4, "shape": "feather", "c": ["white", "gold"], "n": 16, "from": "sky", "area": 2.6, "rise": 2.4, "size": 0.07, "stagger": 1.2}],
+    [0.8, "cards", {"d": 1.6, "from": "tgt1", "to": "ownband", "n": 3, "c": "gold"}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 2.4, "root": 330}],
+    [0.2, "chime", {"root": 1175, "gain": 0.5}],
+    [0.8, "whoosh", {"dur": 0.5}],
+    [1.0, "whoosh", {"dur": 0.5}],
+    [1.2, "whoosh", {"dur": 0.5}]
+  ]
+}

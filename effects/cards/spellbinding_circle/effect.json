@@ -1,0 +1,18 @@
+{
+  "names": ["闇の呪縛"],
+  "dur": 3.0,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.4, "c": "10,0,20"}],
+    [0.0, "circle", {"d": 2.8, "at": "tgt", "c": "violet", "r": 0.9, "n": 5, "spin": 1.0}],
+    [0.4, "chains", {"d": 2.4, "at": "tgt", "c": "violet", "c2": "purple", "n": 4}],
+    [1.0, "arrows", {"d": 1.8, "at": "tgt", "c": "violet", "down": true}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.6, "root": 52}],
+    [0.4, "chains", {"dur": 1.2}],
+    [0.9, "clang", {"pitch": 400, "gain": 0.6}],
+    [1.0, "choir", {"dur": 1.6, "root": 175, "minor": true, "gain": 0.4}]
+  ]
+}

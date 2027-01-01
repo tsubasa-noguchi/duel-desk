@@ -1,0 +1,17 @@
+{
+  "names": [],
+  "dur": 3.0,
+  "big": 0.8,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.55, "c": "15,0,10"}],
+    [0.0, "flames", {"d": 2.8, "c": "dark", "c2": "purple", "h": 0.7}],
+    [0.2, "eyes", {"d": 2.4, "c": "red", "size": 0.14, "gap": 0.3, "fwd": 0.2}],
+    [0.3, "wings", {"d": 2.6, "kind": "bat", "c": "dark", "c2": "purple", "bone": "violet", "span": 1.6}],
+    [0.6, "tendrils", {"d": 2.0, "c": "dark", "c2": "purple", "n": 5}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.6, "root": 44}],
+    [0.2, "roar", {"dur": 1.3, "pitch": 75, "rasp": 1.1, "seed": 90}],
+    [0.5, "fire", {"dur": 1.6, "gain": 0.4}]
+  ]
+}

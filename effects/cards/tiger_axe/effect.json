@@ -1,0 +1,17 @@
+{
+  "names": ["タイガーアックス", "タイガー・アックス"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "aura", {"d": 2.4, "c": "orange", "r": 1.1}],
+    [0.0, "streaks", {"d": 0.8, "c": "orange", "n": 14}],
+    [0.6, "claw", {"d": 1.0, "at": "tgt", "c": "orange", "ang": -0.4}],
+    [0.9, "slash", {"d": 0.8, "at": "tgt", "c": "silver", "n": 1, "ang": 0.9, "len": 1.8, "w": 0.16}]
+  ],
+  "snd": [
+    [0.0, "roar", {"dur": 0.9, "pitch": 150, "rasp": 0.7, "gain": 0.8}],
+    [0.6, "slash", {"pitch": 2200}],
+    [0.9, "slash", {"pitch": 1500}]
+  ]
+}

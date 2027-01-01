@@ -1,0 +1,16 @@
+{
+  "names": ["融合"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "vortex", {"d": 2.4, "c": "violet", "c2": "orange", "core": "violet", "r": 1.4, "spin": 5}],
+    [0.6, "parts", {"d": 1.8, "shape": "twinkle", "c": ["violet", "orange", "white"], "n": 20, "spread": -1, "rise": 0.0, "size": 0.05, "stagger": 0.8}],
+    [1.6, "flash", {"d": 0.3, "c": "220,180,255", "a": 0.35}]
+  ],
+  "snd": [
+    [0.0, "vortex", {"dur": 1.6}],
+    [0.3, "psychic", {"dur": 1.2, "gain": 0.5}],
+    [1.6, "boom", {"dur": 1.0, "f_hi": 140, "gain": 0.7}],
+    [1.6, "chime", {"root": 988, "gain": 0.5}]
+  ]
+}

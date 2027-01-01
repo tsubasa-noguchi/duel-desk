@@ -1,0 +1,22 @@
+{
+  "names": ["ガジェット・ソルジャー", "ガジェットソルジャー"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "gears", {"d": 2.4, "c": "red", "spread": 1.2}],
+    [0.4, "target", {"d": 1.0, "at": "tgt", "c": "red"}],
+    [0.9, "shot", {"d": 0.35, "fly": 0.35, "c": "yellow", "c2": "orange", "size": 0.12}],
+    [1.05, "shot", {"d": 0.35, "fly": 0.35, "c": "yellow", "c2": "orange", "size": 0.12, "arc": 0.1}],
+    [1.2, "shot", {"d": 0.35, "fly": 0.35, "c": "yellow", "c2": "orange", "size": 0.12, "arc": -0.1}],
+    [1.3, "boom", {"d": 0.9, "at": "tgt", "c": "orange", "r": 0.9}]
+  ],
+  "snd": [
+    [0.0, "machine", {"dur": 1.2, "f": 70}],
+    [0.4, "laser", {"f0": 900, "f1": 1300, "dur": 0.4, "gain": 0.4}],
+    [0.9, "laser", {}],
+    [1.05, "laser", {}],
+    [1.2, "laser", {}],
+    [1.3, "boom", {"dur": 0.9, "gain": 0.7}]
+  ]
+}

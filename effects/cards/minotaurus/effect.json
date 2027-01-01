@@ -1,0 +1,20 @@
+{
+  "names": ["ミノタウロス"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "mist", {"d": 2.2, "c": "sand", "area": 1.6, "a": 0.5}],
+    [0.0, "eyes", {"d": 1.2, "c": "red", "size": 0.1, "gap": 0.22}],
+    [0.5, "streaks", {"d": 0.8, "c": "sand", "n": 16}],
+    [0.9, "rings", {"d": 0.8, "at": "tgt", "c": "orange", "n": 2, "r": 1.6, "w": 0.1}],
+    [0.9, "shake", {"d": 0.5, "px": 10}],
+    [0.9, "parts", {"d": 1.2, "at": "tgt", "shape": "rock", "c": ["brown", "sand"], "n": 14, "spread": 1.2, "rise": 0.3, "size": 0.06, "stagger": 0.1}]
+  ],
+  "snd": [
+    [0.0, "roar", {"dur": 1.0, "pitch": 95, "rasp": 1.0, "seed": 50, "gain": 0.8}],
+    [0.5, "gallop", {"dur": 0.5, "gain": 0.6}],
+    [0.9, "stomp", {}],
+    [0.9, "boom", {"dur": 0.7, "f_hi": 100, "gain": 0.6}]
+  ]
+}

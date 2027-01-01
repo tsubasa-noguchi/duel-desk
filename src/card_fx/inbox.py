@@ -28,6 +28,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from . import osdep
 from .recognizer import WEIGHTS, _features
 
 INBOX_MAX = 2000
@@ -88,8 +89,8 @@ class Inbox:
             self._seq += 1
             iid = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}{self._seq % 100:02d}"
         meta = dict(meta, id=iid)
-        cv2.imwrite(str(self.dir / f"{iid}.png"), warp)
-        (self.dir / f"{iid}.json").write_text(json.dumps(meta, ensure_ascii=False))
+        osdep.imwrite(str(self.dir / f"{iid}.png"), warp)
+        (self.dir / f"{iid}.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
         self._prune()
         return iid
 
@@ -114,7 +115,7 @@ class Inbox:
             m = self._meta.get(iid)
             if m is None:
                 try:
-                    m = json.loads((self.dir / f"{iid}.json").read_text())
+                    m = json.loads((self.dir / f"{iid}.json").read_text(encoding="utf-8"))
                 except (FileNotFoundError, json.JSONDecodeError):
                     m = {"kind": "不明"}
                 m["id"] = iid
@@ -171,7 +172,7 @@ class Inbox:
     def _features(self, iid: str):
         f = self._feat.get(iid)
         if f is None:
-            img = cv2.imread(str(self.dir / f"{iid}.png"))
+            img = osdep.imread(str(self.dir / f"{iid}.png"))
             if img is None:
                 return None
             f = tuple(tuple(v.astype(np.float16) for v in _features(im))
@@ -406,7 +407,7 @@ def register(engine, name: str, ids: list[str], dry_run: bool = False, flips: li
     imgs = []
     for k, iid in enumerate(ids):
         p = inbox.path(str(iid))
-        img = cv2.imread(str(p)) if p else None
+        img = osdep.imread(str(p)) if p else None
         if img is not None:
             if flips is not None and k < len(flips) and flips[k]:
                 img = cv2.rotate(img, cv2.ROTATE_180)   # 上を向けて保存する（登録カードの向きをそろえる）
@@ -445,10 +446,10 @@ def rename_card(engine, old: str, new: str) -> dict:
             s.rename(d)
         lib.reload()
         try:   # 音・映像の割り当て（effects.json）も新しい名前へ（新しい名前に割り当てがなければ）
-            data = json.loads(engine.effects_path.read_text())
+            data = json.loads(engine.effects_path.read_text(encoding="utf-8"))
             if old in data and new not in data:
                 data[new] = data.pop(old)
-                engine.effects_path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+                engine.effects_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         except (FileNotFoundError, json.JSONDecodeError):
             pass
     engine.emit(type="info", text=f"{old} の名前を {new} に変えました（読み込み直し）")
@@ -480,7 +481,7 @@ def _layout_tpl(engine):
     _tpl["checked"] = time.time()
     if _tpl.get("key") != key:
         _up_cache.clear()
-        vs = [_layout_vec(im) for im in (cv2.imread(str(f)) for f in files) if im is not None]
+        vs = [_layout_vec(im) for im in (osdep.imread(str(f)) for f in files) if im is not None]
         _tpl.update(key=key, t=np.mean(vs, axis=0) if vs else None)
     return _tpl["t"]
 
@@ -518,7 +519,7 @@ def stack_flips(engine, box: "Inbox", items: list[dict]) -> list[bool]:
             _layout_tpl(engine)   # 見本が変わっていれば _up_cache を消す
             v = _up_cache.get(it["id"])
             if v is None:
-                img = cv2.imread(str(box.dir / f"{it['id']}.png"))
+                img = osdep.imread(str(box.dir / f"{it['id']}.png"))
                 v = _up_cache[it["id"]] = upright_score(engine, img) if img is not None else 0.0
         votes += -v if r else v   # 1 枚目の向きに直して足す
     flip0 = votes < 0
@@ -557,7 +558,7 @@ def art_png(engine, iid: str, flip: bool) -> bytes | None:
     if key in _art_cache:
         return _art_cache[key]
     p = get(engine)[0].path(iid)
-    img = cv2.imread(str(p)) if p else None
+    img = osdep.imread(str(p)) if p else None
     if img is None:
         return None
     if flip:

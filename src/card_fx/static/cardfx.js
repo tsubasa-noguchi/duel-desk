@@ -1,10 +1,36 @@
-// カード別の演出（ステージ）。cardfx.json の各カードの "fx": [[開始秒, 部品, {引数}], ...] を重ねて描く。
+// カード別の演出（ステージ）。effects/<種類>/<名前>/effect.json の "fx": [[開始秒, 部品, {引数}], ...] を重ねて描く。
 // 座標: 部品は「置き場所」（at: src = そのカード、tgt = 対象のマス（エンジンが決める）、board = 盤面の真ん中、
 // own / opp = 自分・相手の陣地の真ん中、ownband / oppband = 自分・相手側の盤面の端）を原点に、持ち主から見た向き
 // （上 = -y = 相手側）で描く。S = マスの長辺。暗くする・光るのは盤面の中だけ（ボタンにかけない）。
 "use strict";
-const CFX = { table: {}, ready: false };
-fetch("/fx/cardfx.json").then(r => r.json()).then(j => { CFX.table = j.cards || {}; CFX.ready = true; }).catch(() => {});
+const CFX = { table: {}, rev: 0, parts: {}, loading: null };   // parts: 演出の名前 → その演出だけの部品（effect.js）
+// 表と effect.js を読む。エンジンから来た rev が新しければ（effects/ を書き直したら）読み直す
+function cfxLoad(rev) {
+  if (rev && rev <= CFX.rev) return Promise.resolve();
+  return CFX.loading ||= fetch("/fx/table").then(r => r.json()).then(async j => {
+    const parts = CFX.parts; CFX.parts = {};
+    await Promise.all(Object.keys(j.cards).filter(k => j.cards[k].js).map(k => new Promise(done => {
+      const s = document.createElement("script");
+      s.src = `/fx/effect/${k}.js?rev=${j.rev}`; s.onload = s.onerror = () => { s.remove(); done(); };
+      document.head.append(s);
+    })));
+    for (const k in parts) if (!CFX.parts[k] && j.cards[k]?.js) CFX.parts[k] = parts[k];   // 書き間違いで読めない間は、前のまま
+    CFX.table = j.cards; CFX.rev = j.rev;
+  }).catch(() => {}).finally(() => { CFX.loading = null; });
+}
+// effect.js の中の part("名前", (g, o) => { … })。原点 = 置き場所（at）、上 = 相手側（持ち主から見た向き）
+//   o.t 始まってからの秒 / o.u 0→1 の進み具合 / o.S マスの大きさ / o.W・o.H 盤面の幅・高さ / o.p effect.json の引数
+//   o.keep 次のコマまで取っておける入れ物 / o.rnd() 0〜1（毎コマ同じ順に同じ数。位置を散らす時に使う）
+function cfxPartFor(fx) {
+  return (name, draw) => {
+    (CFX.parts[fx] ||= {})[name] = (g, f, lt, p, [x, y], c) => {
+      const B = f.bounds;
+      g.translate(x, y); if (f.flip) g.rotate(Math.PI);
+      draw(g, { t: lt, u: clamp(lt / p.d), S: f.S, W: B.x1 - B.x0, H: B.y1 - B.y0, p, keep: c, rnd: rng(p.seed || 7), color: col });
+    };
+  };
+}
+cfxLoad();
 
 const CFX_COL = {
   red: "255,60,50", darkred: "150,10,20", blood: "190,0,30", fire: "255,120,20", orange: "255,150,40", gold: "255,210,90",
@@ -618,7 +644,7 @@ const LAYERS = {
     const fl = p.here ? y < (f.bounds.y0 + f.bounds.y1) / 2 : f.flip;
     g.save(); g.translate(x, y); if (fl) g.rotate(Math.PI); g.translate(0, -S * (p.fwd ?? 0.62) - rise);
     g.scale(1 + 0.25 * Math.exp(-lt * 9), 1 + 0.25 * Math.exp(-lt * 9));
-    g.font = `900 ${sz}px -apple-system, "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `900 ${sz}px -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     g.lineJoin = "round"; g.lineWidth = sz * 0.22; g.strokeStyle = `rgba(${col(p.c2 || "20,20,30")},${a})`; g.strokeText(text, 0, 0);
     g.fillStyle = `rgba(${col(p.c || "white")},${a})`; g.fillText(text, 0, 0);
     g.restore();
@@ -1428,10 +1454,10 @@ function cfxDraw(g, f, t) {
   g.save(); g.beginPath(); g.rect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0); g.clip();
   f.shake = 0;
   f.spec.fx.forEach(([t0, name, p0], i) => {
-    const p = { d: 1.0, ...(p0 || {}) }, lt = t - t0, fn = LAYERS[name];
+    const p = { d: 1.0, ...(p0 || {}) }, lt = t - t0, own = CFX.parts[f.cfx]?.[name], fn = own || LAYERS[name];
     if (!fn || lt < 0 || lt > p.d) return;
     const c = f.cache[i] || (f.cache[i] = {});
-    g.save(); g.globalCompositeOperation = p.blend || (["dim", "flash", "hole", "crack", "icon", "label", "dragon", "dicer", "zombie", "robber", "magna", "kiss"].includes(name) || p.dark || isDark(p.c) ? "source-over" : "lighter");
+    g.save(); g.globalCompositeOperation = p.blend || (own || ["dim", "flash", "hole", "crack", "icon", "label", "dragon", "dicer", "zombie", "robber", "magna", "kiss"].includes(name) || p.dark || isDark(p.c) ? "source-over" : "lighter");
     try { for (const a of cfxAnchors(f, p.at || "src")) fn(g, f, lt, p, a, c); }
     catch (e) { if (!c.err) { c.err = 1; console.error("cfx", f.cfx, name, e); fetch("/api/action", { method: "POST", body: JSON.stringify({ action: "stage_log", text: `cfx ${f.cfx} ${name}: ${e}` }) }); } }
     g.restore();

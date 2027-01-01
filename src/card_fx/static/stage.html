@@ -7,12 +7,12 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
   video.show { opacity: 1; }
-  #hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #8a8f99; font: 18px -apple-system, "Hiragino Sans", sans-serif; text-align: center; line-height: 1.8; transition: opacity .5s; cursor: pointer; }
+  #hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #8a8f99; font: 18px -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; text-align: center; line-height: 1.8; transition: opacity .5s; cursor: pointer; }
   #hint b { color: #e7e9ee; }
   /* ライフ表示（画面下の左右）。映像の上にも重ねて出す */
   .lpbox { position: absolute; bottom: 4vh; z-index: 2; min-width: 22vw; padding: 1.2vh 2vw; border-radius: 1.5vh;
            background: rgba(10, 12, 16, .72); border: 2px solid rgba(255,255,255,.15); color: #fff; text-align: center;
-           font-family: -apple-system, "Hiragino Sans", sans-serif; transition: border-color .3s, transform .15s; }
+           font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; transition: border-color .3s, transform .15s; }
   #lp0 { left: 3vw; } #lp1 { right: 3vw; }
   .lpbox .name { font-size: 2.6vh; color: #b8c0cc; font-weight: 600; letter-spacing: .05em; }
   .lpbox .lbl { font-size: 2vh; color: #facc15; font-weight: 800; letter-spacing: .15em; margin-right: .6vw; }
@@ -25,7 +25,7 @@
   /* 決着: 画面全体を暗くして、上下それぞれのプレイヤーに向けて「決着！」「〇〇の勝利！」 */
   #duel { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .6s;
           background: none;   /* 暗くするのはキャンバス（duelEnd: 一撃の間は濃く、曲・映像が始まったら薄く） */
-          font-family: "Hiragino Mincho ProN", serif; overflow: hidden; }
+          font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; overflow: hidden; }
   #duel.show { opacity: 1; }
   #duel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* 決着の曲の映像（assets/videos/duel_end.*）を、光の筋・文字の後ろに流す */
@@ -46,7 +46,7 @@
   /* マス目モードのプレイヤー名とライフ（手前 = プレイヤー1、奥 = プレイヤー2。奥は逆さにして向こうから読める向き）*/
   .gband { position: absolute; left: 0; right: 0; display: none; z-index: 10;   /* 決着の演出より手前（ボタンを押せるように） */
             align-items: center; justify-content: center;
-           gap: 1vw; font-family: -apple-system, "Hiragino Sans", sans-serif; font-weight: 900; color: #fff; }
+           gap: 1vw; font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-weight: 900; color: #fff; }
   body.grid.glp .gband { display: flex; }
   .gband.top { top: 0; transform: rotate(180deg); }
   .gband.bottom { bottom: 0; }
@@ -71,7 +71,7 @@
   .gband .tb.wide { width: 2.9vw; margin-right: 2.2vw; }
   /* 設定の画面（帯の歯車）: マス目の上を全部覆う。ボタンはほかと同じ青（指を見分けるため）。選んでいるものは太い黄色の縁 */
   #setui { position: absolute; display: none; z-index: 12; background: rgba(8,12,30,.96); border: 3px solid #93c5fd; border-radius: 2vh;
-           box-sizing: border-box; color: #fff; font-family: "Hiragino Sans", sans-serif; }
+           box-sizing: border-box; color: #fff; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
   #setui.show { display: block; }
   #setui .sbox { position: absolute; inset: 3%; display: flex; flex-direction: column; gap: 2.5%; }
   /* 手前から手を伸ばす前提: 戻る・閉じるは奥の両端（選ぶボタンを押す腕が通らない）、選ぶボタンは手前に寄せる */
@@ -149,7 +149,7 @@
   .gband.idle .tbs, .gband.idle .pd, .gband.idle .dl { display: none; }
   .gband .sbs .tb { position: relative; width: 15vw; font-size: 3vh; letter-spacing: .12em; }
   #title { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .8s;
-           overflow: hidden; font-family: "Hiragino Mincho ProN", serif; }
+           overflow: hidden; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
   /* 暗くする幕はキャンバスで描き、デッキを置くマスだけ穴を開けて光らせる（drawTitleDim） */
   #title canvas.dim { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* 枠はマスのすぐ外に描く（マスの中を光らせると、カメラがデッキの有無を見誤る。初期画面でもデッキを見ている） */
@@ -161,7 +161,7 @@
   #title .deckspot.ready .lbl { color: #a5f3fc; text-shadow: 0 0 1.5vh #000, 0 0 2vh #06b6d4; }
   @keyframes dready { 50% { box-shadow: 0 0 4vh #67e8f9, 0 0 10vh rgba(103,232,249,.75); } }
   #deckfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  #title .deckspot .lbl { position: absolute; left: 50%; white-space: nowrap; font-family: -apple-system, "Hiragino Sans", sans-serif;
+  #title .deckspot .lbl { position: absolute; left: 50%; white-space: nowrap; font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
                           font-weight: 900; font-size: 3.2vh; color: #fde047; letter-spacing: .1em; text-shadow: 0 0 1.5vh #000, 0 0 2vh #f59e0b; }
   #title .deckspot.p0 .lbl { top: -5.2vh; transform: translateX(-50%); }
   #title .deckspot.p1 .lbl { bottom: -5.2vh; transform: translateX(-50%) rotate(180deg); }
@@ -180,12 +180,12 @@
   #title .big { font-size: 11vh; font-weight: 900; letter-spacing: .25em; color: transparent; line-height: 1.1;
                 background: linear-gradient(180deg, #fff7cc 0%, #facc15 45%, #b45309 100%); -webkit-background-clip: text; background-clip: text;
                 filter: drop-shadow(0 0 2vh rgba(250,204,21,.55)); animation: tglow 2.4s ease-in-out infinite; }
-  #title .sub { font-size: 3vh; color: #e0e7ff; margin-top: 1.2vh; letter-spacing: .1em; font-family: -apple-system, "Hiragino Sans", sans-serif;
+  #title .sub { font-size: 3vh; color: #e0e7ff; margin-top: 1.2vh; letter-spacing: .1em; font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
                 font-weight: 700; opacity: .9; }
   @keyframes tglow { 50% { filter: drop-shadow(0 0 4vh rgba(250,204,21,.95)); } }
   /* デュエル開始の演出: 光・魔法陣・稲妻（#startfx）と、上下それぞれのプレイヤー向きの文字（#starttxt）*/
   #startfx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-  #starttxt { position: absolute; inset: 0; z-index: 6; pointer-events: none; font-family: "Hiragino Mincho ProN", serif; }
+  #starttxt { position: absolute; inset: 0; z-index: 6; pointer-events: none; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
   #starttxt .big { font-size: 14vh; font-weight: 900; letter-spacing: .08em; line-height: 1.05; white-space: nowrap; color: #fde047;
                    -webkit-text-stroke: .5vh #7c2d12; text-shadow: 0 0 4vh #f59e0b, 0 0 10vh #ea580c;
                    transform: scale(3); opacity: 0; transition: transform .45s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
@@ -205,7 +205,7 @@
   .gband.down .dl { opacity: 1; color: #fecaca; } .gband.up .dl { opacity: 1; color: #bbf7d0; }
   .gband.zero .lp { color: #fca5a5; }
   #roll { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
-          background: rgba(0,0,0,.45); opacity: 0; transition: opacity .3s; pointer-events: none; font-family: -apple-system, "Hiragino Sans", sans-serif; }
+          background: rgba(0,0,0,.45); opacity: 0; transition: opacity .3s; pointer-events: none; font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
   #roll.show { opacity: 1; }
   #roll .cap { color: #e7e9ee; font-size: 4vh; font-weight: 800; margin-top: 4vh; letter-spacing: .1em; min-height: 6vh; }
   .die { width: 26vh; height: 26vh; background: #fafafa; border-radius: 4vh; box-shadow: 0 2vh 6vh rgba(0,0,0,.6), inset 0 -1.2vh 0 #d4d4d8;
@@ -216,7 +216,7 @@
   @keyframes tumble { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(.9); } 100% { transform: rotate(360deg) scale(1); } }
   .coin { width: 28vh; height: 28vh; border-radius: 50%; display: flex; align-items: center; justify-content: center;
           background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309); border: 1.2vh solid #fbbf24;
-          box-shadow: 0 2vh 6vh rgba(0,0,0,.6); color: #78350f; font-size: 12vh; font-weight: 900; font-family: "Hiragino Mincho ProN", serif; }
+          box-shadow: 0 2vh 6vh rgba(0,0,0,.6); color: #78350f; font-size: 12vh; font-weight: 900; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
   .coin.ura { background: radial-gradient(circle at 35% 30%, #e8c9a0, #8b5a2b 60%, #3f2412); border-color: #a87b4f; color: #24130a; }
   .coin.flipping { animation: flip .22s linear infinite; }
   @keyframes flip { 0% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
@@ -240,7 +240,7 @@
   body.theme-duel #gb0 { background: linear-gradient(180deg, #2a2d52 0%, #15162b 100%) !important; }
   body.theme-duel #gb1 { background: linear-gradient(180deg, #4d2332 0%, #26101a 100%) !important; }
   body.theme-duel .gband { border-top-color: #c9a46a; }
-  body.theme-duel .gband .nm, body.theme-duel .gband .lp { font-family: "Hiragino Mincho ProN", serif; }
+  body.theme-duel .gband .nm, body.theme-duel .gband .lp { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
   /* 盤面の絵柄を変えるボタン（マス目の左の余白の真ん中。長押し） */
   #themebtn { position: absolute; display: none; z-index: 10; }
   body.grid.glp #themebtn { display: flex; }
@@ -445,7 +445,7 @@ function drawToken(g, x, y, w, h, tk, flip) {
   else { g.lineWidth = br * 0.18; g.beginPath(); g.moveTo(-br * 0.45, br * 0.45); g.lineTo(br * 0.5, -br * 0.5); g.stroke(); g.beginPath(); g.moveTo(-br * 0.5, br * 0.1); g.lineTo(-br * 0.1, br * 0.5); g.stroke(); }
   g.restore();
   g.textBaseline = "middle"; g.textAlign = "center";
-  const fit = (txt, fs, wt, maxw) => { g.font = `${wt} ${fs}px "Hiragino Sans", sans-serif`; const tw = g.measureText(txt).width; if (tw > maxw) g.font = `${wt} ${fs * maxw / tw}px "Hiragino Sans", sans-serif`; };
+  const fit = (txt, fs, wt, maxw) => { g.font = `${wt} ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; const tw = g.measureText(txt).width; if (tw > maxw) g.font = `${wt} ${fs * maxw / tw}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; };
   const nm = tk.name || "トークン";
   fit(nm, PH * 0.34, 900, PW * 0.9); g.fillStyle = "#1e293b"; g.fillText(nm, 0, -PH * 0.2);   // 1 行目: 名前
   // 2 行目: 表示形式と、効果を受けた今の攻守（元々より上がった数字は緑、下がった数字は赤）
@@ -633,9 +633,9 @@ let touchOn = true;
 // 帯の左端: リセット・積み上げる数字・C。右端: − / ＋（長押しで反映。触れただけ・腕が通っただけでは変わらない）
 const RESET_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"
   stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>`;   // ↺（リセット）
-// 2026-12-19: ライフの操作はあまり使わないので「ライフ」1 つにまとめた（押すと数字・対象・C・− / ＋ が出る。battle.py の life モード）
-// 2026-12-19: さらに、ライフ・サイコロ・コイン・絵柄・音楽は「設定」の中へ（battle.py の setmode）。両側の余白のボタンはやめた
-// 2026-12-19: デュエル中に使う「ツール」（道具箱: ライフ増減・サイコロ・コイン）と、「設定」（歯車: 盤面全体の設定の画面）に分けた
+// ライフの操作はあまり使わないので「ライフ」1 つにまとめた（押すと数字・対象・C・− / ＋ が出る。battle.py の life モード）
+// さらに、ライフ・サイコロ・コイン・絵柄・音楽は「設定」の中へ（battle.py の setmode）。両側の余白のボタンはやめた
+// デュエル中に使う「ツール」（道具箱: ライフ増減・サイコロ・コイン）と、「設定」（歯車: 盤面全体の設定の画面）に分けた
 const TOOL_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
   <rect x="2.5" y="8" width="19" height="12" rx="2"/><path d="M8.5 8V5.5h7V8"/><path d="M2.5 13h19"/><path d="M10.5 12v2.5h3V12"/></svg>`;
 const GEAR_ICON = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">
@@ -650,7 +650,7 @@ const SIDE_TB = [
   ["coin", `<svg class="icon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fde047" stroke="#fff" stroke-width="6"/>
     <circle cx="50" cy="50" r="31" fill="none" stroke="#a16207" stroke-width="5"/>
     <text x="50" y="53" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="900"
-      font-family="Hiragino Mincho ProN, serif" fill="#78350f">表</text></svg>`],
+      font-family="Hiragino Mincho ProN, Yu Mincho, serif" fill="#78350f">表</text></svg>`],
 ];
 const SIDE_HOLD = 0.8;
 const SIDE_ON = false;
@@ -665,7 +665,7 @@ function placeSideButtons() {
   box.style.top = (L.H / 2 - size / 2) + "px";
   box.style.gap = gap + "px";
   box.innerHTML = "";
-  if (!touchOn || !SIDE_ON) return;   // 2026-12-19: サイコロ・コインは帯の「設定」の中へ（余白のボタンは出さない）
+  if (!touchOn || !SIDE_ON) return;   // サイコロ・コインは帯の「設定」の中へ（余白のボタンは出さない）
   for (const [act, svg] of SIDE_TB) {
     const e = document.createElement("span");
     e.className = "tb"; e.dataset.id = `s-${act}`; e.dataset.act = act; e.dataset.p = "2"; e.dataset.hold = SIDE_HOLD;
@@ -916,7 +916,7 @@ function drawCoin(k, x, y, r, sx, face) {
   k.lineWidth = r * 0.04; k.beginPath(); k.arc(0, 0, r * 0.8, 0, Math.PI * 2); k.stroke();
   if (Math.abs(sx) > 0.35) {
     k.fillStyle = "#713f12"; k.textAlign = "center"; k.textBaseline = "middle";
-    k.font = `900 ${r * 0.95}px "Hiragino Mincho ProN", serif`; k.fillText(face, 0, r * 0.05);
+    k.font = `900 ${r * 0.95}px "Hiragino Mincho ProN", "Yu Mincho", serif`; k.fillText(face, 0, r * 0.05);
   }
   k.restore();
 }
@@ -965,7 +965,7 @@ function drawCoin3D(g, cx, cy, r, M, lift, faces) {
   for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; g.beginPath(); g.arc(0.88 * Math.cos(a), 0.88 * Math.sin(a), 0.025, 0, 7); g.fill(); }
   const ch = face ? face.text : front ? "表" : "裏";
   const fsz = face ? Math.min(0.62, 1.45 / Math.max(1, [...ch].length)) : 0.9;
-  g.font = `900 ${fsz}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `900 ${fsz}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
   g.fillStyle = sh(C.hi, lit); g.fillText(ch, 0.03, 0.09);
   g.fillStyle = sh(C.ch, lit); g.fillText(ch, 0, 0.06);
   // つやの帯（光の向きで動く）
@@ -1041,7 +1041,7 @@ function tableRoll(ev) {
     if (k >= 1 && !ev.noText) {
       // 結果（両方のプレイヤーから読める向きに2つ）
       const txt = ev.kind === "dice" ? `${ev.result} が出た！` : `${ev.result}！`;
-      g.font = `900 ${L.ch * 0.32}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = `900 ${L.ch * 0.32}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
       g.lineWidth = L.ch * 0.06; g.strokeStyle = "#fff"; g.fillStyle = "#b91c1c";
       for (const [fl, off] of [[false, 1], [true, -1]]) {
         g.save(); g.translate(x, y + off * size * 1.05); if (fl) g.rotate(Math.PI);
@@ -1095,7 +1095,7 @@ function drawZone(g, x, y, w, h, z, flip) {
     else { k.save(); k.translate(0, -h * 0.08); ICON[z](k, Math.min(w, h) * 0.44, Z.ink); k.restore(); }
     k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = Z.ink;
     const fs = Math.min(h * 0.13, w * 0.7 / Z.name.length);
-    k.font = `900 ${fs}px "Hiragino Mincho ProN", serif`; k.fillText(Z.name, 0, h * 0.24);
+    k.font = `900 ${fs}px "Hiragino Mincho ProN", "Yu Mincho", serif`; k.fillText(Z.name, 0, h * 0.24);
     k.font = `700 ${h * 0.05}px "Times New Roman", serif`; k.fillText(Z.en, 0, h * 0.355);
   });
 }
@@ -1165,7 +1165,7 @@ function drawZoneModern(g, x, y, w, h, z, flip) {
     ICON_M[z](k, S); k.restore();
     k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = M.ink;
     const fs = Math.min(h * 0.085, w * 0.62 / Z.name.length);
-    k.font = `600 ${fs}px "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif`; k.fillText(Z.name, 0, h * 0.2);
+    k.font = `600 ${fs}px "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif`; k.fillText(Z.name, 0, h * 0.2);
     k.globalAlpha = 0.45; k.fillRect(-w * 0.08, h * 0.265, w * 0.16, Math.max(1, h * 0.004));
     k.globalAlpha = 0.65; k.font = `500 ${h * 0.034}px "Avenir Next", "Helvetica Neue", sans-serif`;
     if ("letterSpacing" in k) k.letterSpacing = `${h * 0.008}px`;
@@ -1270,7 +1270,7 @@ function drawZoneSpot(g, x, y, w, h, z, flip, shape) {
   cellLabel(g, cx, cy, w, h, flip, (k) => {
     k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = S.ink;
     const fs = Math.min(h * 0.1, sw * 0.88 / Z.name.length);
-    k.font = `800 ${fs}px "Hiragino Sans", sans-serif`; k.fillText(Z.name, 0, -fs * 0.4);
+    k.font = `800 ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; k.fillText(Z.name, 0, -fs * 0.4);
     k.font = `700 ${Math.min(h * 0.04, sw * 0.9 / (S.en.length * 0.62))}px "Helvetica Neue", sans-serif`; k.globalAlpha = 0.75;
     k.fillText(S.en, 0, fs * 0.6); k.globalAlpha = 1;
   });
@@ -1328,7 +1328,7 @@ function drawZoneDuel(g, x, y, w, h, z, flip) {
     k.fillStyle = "#fff8e8";
     if (z !== "monster" && z !== "st") {
       const fs = Math.min(h * 0.12, sw * 0.8 / Z.name.length);
-      k.font = `700 ${fs}px "Hiragino Mincho ProN", serif`; k.fillText(Z.name, 0, -h * 0.03);
+      k.font = `700 ${fs}px "Hiragino Mincho ProN", "Yu Mincho", serif`; k.fillText(Z.name, 0, -h * 0.03);
       k.font = `600 ${h * 0.045}px "Times New Roman", serif`; k.fillText(D.en, 0, h * 0.08);
     } else {
       k.font = `700 ${Math.min(h * 0.05, sw * 0.95 / (D.en.length * 0.62))}px "Times New Roman", serif`;
@@ -1502,7 +1502,7 @@ function drawPosChange(g, f, t) {
   const k = Math.min(1, t / 0.2) * Math.max(0, 1 - Math.max(0, t - 1.6) / 0.4), fs = Math.max(22, f.size * 0.3);
   const atk = f.pos === "attack", txt = atk ? "攻撃表示へ" : "守備表示へ";
   g.save(); g.translate(f.cx, f.cy); if (f.flip) g.rotate(Math.PI);
-  g.globalAlpha = k; g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.globalAlpha = k; g.font = `900 ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
   const y = -f.ch * 0.5 - fs * 0.8;
   g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,0,.9)"; g.strokeText(txt, 0, y);
   g.fillStyle = atk ? "#fb923c" : "#93c5fd"; g.fillText(txt, 0, y);
@@ -1928,10 +1928,11 @@ function makeTraces(S, H) {
 const SPECIAL = { magical_girl: { dur: 3.0, init: initMagical, draw: drawMagical },
                   white_dragon: { dur: 4.4, init: initDragon, draw: drawDragon } };
 function special(ev) {
-  // 表（cardfx.json）にあって専用（bespoke）でなければ表の演出を使う（ブルーアイズは 2026-12-18 に全身の竜の表の演出へ）
+  if (typeof CFX !== "undefined" && ev.rev > CFX.rev) { cfxLoad(ev.rev).then(() => special({ ...ev, rev: 0 })); return; }   // 書き直した演出を読んでから
+  // 表（effects/）にあって専用（bespoke）でなければ表の演出を使う（ブルーアイズは全身の竜の表の演出へ）
   const spec = typeof CFX !== "undefined" && CFX.table ? CFX.table[ev.fx] : null;
   const sp = spec && !spec.bespoke ? null : SPECIAL[ev.fx], L = gridLayout();
-  if (!sp) {   // 表（cardfx.json）の演出: cardfx.js の部品を重ねて描く
+  if (!sp) {   // 表（effects/）の演出: cardfx.js の部品を重ねて描く
     const f = typeof cfxStart === "function" ? cfxStart(ev, L) : null;
     if (!f) return;
     f.special = "cfx";
@@ -2287,7 +2288,7 @@ function drawGrave(g, f, t) {
   if (t > 0.3) {
     const k = Math.min(1, (t - 0.3) / 0.3), fs = Math.max(26, S * 0.36);
     g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
-    g.globalAlpha = k * fadeOut; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Hiragino Sans", serif`;
+    g.globalAlpha = k * fadeOut; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Yu Mincho", "Hiragino Sans", "Yu Gothic UI", "Meiryo", serif`;
     g.textAlign = "center"; g.textBaseline = "middle";
     const y = -h * 0.5 - fs * 0.75 - (1 - k) * S * 0.2;
     g.lineWidth = fs * 0.2; g.lineJoin = "round"; g.strokeStyle = "rgba(20,0,30,.92)"; g.strokeText("墓地へ", 0, y);
@@ -2360,7 +2361,7 @@ function drawFusion(g, f, t) {
   if (t > 0.2 && t < TM + 0.15) {   // 「融合！」（弾けたら召喚の名前に入れ替わる）
     const kk = Math.min(1, (t - 0.2) / 0.25) * Math.max(0, 1 - Math.max(0, t - TM) / 0.15), fs = Math.max(26, S * 0.38);
     g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
-    g.globalAlpha = kk; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Hiragino Sans", serif`;
+    g.globalAlpha = kk; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Yu Mincho", "Hiragino Sans", "Yu Gothic UI", "Meiryo", serif`;
     g.textAlign = "center"; g.textBaseline = "middle";
     const y = -S * 0.95;
     g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(30,0,50,.92)"; g.strokeText("融合！", 0, y);
@@ -2471,7 +2472,7 @@ function drawRitual(g, f, t) {
   if (t > 0.2 && t < TM + 0.15) {   // 「儀式！」（弾けたら召喚の名前に入れ替わる）
     const kk = Math.min(1, (t - 0.2) / 0.25) * Math.max(0, 1 - Math.max(0, t - TM) / 0.15), fs = Math.max(26, S * 0.38);
     g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
-    g.globalAlpha = kk; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Hiragino Sans", serif`;
+    g.globalAlpha = kk; g.font = `900 ${fs}px "Hiragino Mincho ProN", "Yu Mincho", "Hiragino Sans", "Yu Gothic UI", "Meiryo", serif`;
     g.textAlign = "center"; g.textBaseline = "middle";
     const y = -S * 0.95;
     g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(5,15,45,.92)"; g.strokeText("儀式！", 0, y);
@@ -2650,7 +2651,7 @@ function drawDraw(g, f, t) {
   if (t > 0.15) {
     const k = Math.min(1, (t - 0.15) / 0.25), out = Math.max(0, 1 - (t - 1.2) / 0.4), fs = Math.max(26, S * 0.4);
     g.save(); g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
-    g.globalAlpha = k * out; g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.globalAlpha = k * out; g.font = `900 ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     const y = -S * 0.95 - (1 - k) * S * 0.2;
     g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(40,20,0,.92)"; g.strokeText("ドロー！", 0, y);
     g.shadowColor = "#f59e0b"; g.shadowBlur = fs * 0.4; g.fillStyle = "#fef08a"; g.fillText("ドロー！", 0, y);
@@ -2771,12 +2772,12 @@ function fxFrame(now) {
       // 長い名前はマス目からはみ出さないよう文字を小さくする（fsK: セットの小さな文字）
       const fs0 = Math.max(28, S * 0.5) * (f.fsK || 1);
       let fs = fs0;
-      g.save(); g.font = `900 ${fs}px "Hiragino Sans", sans-serif`;
+      g.save(); g.font = `900 ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`;
       const w0 = g.measureText(f.name).width * 1.1;
       if (w0 > maxW) fs *= maxW / w0;
       let tw = w0 * fs / fs0;
       if (f.sub) {   // 下の小さな文字（「魔法カード発動！」など）の方が長ければ、その幅でマス目の中に収める
-        g.font = `900 ${Math.min(fs * 0.6, S * 0.3)}px "Hiragino Sans", sans-serif`;
+        g.font = `900 ${Math.min(fs * 0.6, S * 0.3)}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`;
         tw = Math.max(tw, g.measureText(f.sub).width * 1.1);
       }
       // 置いたプレイヤーから見てマスの上（向こう側）に出す。左右はマス目の中に収める
@@ -2784,13 +2785,13 @@ function fxFrame(now) {
       g.translate(cx, cy); if (f.flip) g.rotate(Math.PI);
       const dx = f.flip ? cx - sx : sx - cx;
       const y = -S * 0.82 - (1 - k) * S * 0.3;
-      g.globalAlpha = k * out; g.font = `900 ${fs}px "Hiragino Sans", sans-serif`; g.textAlign = "center";
+      g.globalAlpha = k * out; g.font = `900 ${fs}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.textAlign = "center";
       g.textBaseline = "middle";
       g.lineWidth = fs * 0.22; g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,0,.92)"; g.strokeText(f.name, dx, y);
       g.shadowColor = c2; g.shadowBlur = fs * 0.4; g.fillStyle = c1; g.fillText(f.name, dx, y);
       if (f.sub) {   // 攻撃表示・守備表示など（名前の下＝マスに近い側）
         const fs2 = Math.min(fs * 0.6, S * 0.3), y2 = y + fs * 0.5 + fs2 * 0.75;
-        g.font = `900 ${fs2}px "Hiragino Sans", sans-serif`; g.shadowBlur = 0;
+        g.font = `900 ${fs2}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif`; g.shadowBlur = 0;
         g.lineWidth = fs2 * 0.22; g.strokeText(f.sub, dx, y2); g.fillStyle = c1; g.fillText(f.sub, dx, y2);
       }
       g.restore();

@@ -1,0 +1,26 @@
+{
+  "names": ["抹殺の使徒", "撲滅の使徒"],
+  "dur": 3.2,
+  "tgt": "opp_set",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.2, "a": 0.5, "c": "12,4,8"}],
+    [0.0, "target", {"d": 1.0, "at": "tgt", "c": "crimson"}],
+    [0.45, "swords", {"d": 1.6, "at": "tgt", "n": 1, "spread": 0, "size": 0.7, "c": "silver"}],
+    [0.7, "shake", {"d": 0.3, "px": 12}],
+    [0.7, "flash", {"d": 0.2, "c": "255,230,230", "a": 0.35}],
+    [1.15, "slash", {"d": 0.7, "at": "tgt", "n": 2, "gap": 0.14, "ang": 0.8, "len": 1.7, "w": 0.16, "c": "crimson"}],
+    [1.15, "shake", {"d": 0.4, "px": 14}],
+    [1.5, "parts", {"d": 1.4, "at": "tgt", "shape": "card", "c": ["silver", "crimson", "white"], "n": 10, "spread": 1.6, "rise": 0.5, "size": 0.09, "stagger": 0.05, "spin": 8}],
+    [1.5, "rings", {"d": 0.8, "at": "tgt", "c": "crimson", "n": 2, "gap": 0.12, "r": 1.4}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 1.2, "root": 55, "gain": 0.4}],
+    [0.45, "whoosh", {"dur": 0.3, "gain": 0.6}],
+    [0.7, "clang", {"pitch": 220}],
+    [0.7, "boom", {"dur": 0.5, "f_hi": 120, "gain": 0.6}],
+    [1.15, "slash", {"gain": 0.9}],
+    [1.29, "slash", {"gain": 0.9}],
+    [1.5, "glass", {"gain": 0.8}]
+  ]
+}

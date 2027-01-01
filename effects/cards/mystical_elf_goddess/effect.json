@@ -1,0 +1,16 @@
+{
+  "names": ["心眼の女神"],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "rays", {"d": 2.6, "c": "white", "r": 2.0}],
+    [0.0, "icon", {"d": 2.4, "name": "eye", "c": "gold", "h": "white", "size": 0.5, "fwd": 0.6, "motion": "pop"}],
+    [0.3, "wings", {"d": 2.4, "kind": "angel", "c": "white", "c2": "gold", "span": 1.3}],
+    [0.6, "parts", {"d": 2.0, "shape": "feather", "c": ["white", "gold"], "n": 14, "from": "sky", "area": 2.4, "rise": 2.0, "size": 0.07, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 2.4, "root": 294}],
+    [0.3, "chime", {"root": 1175, "gain": 0.5}],
+    [0.6, "sparkle", {"dur": 1.6, "gain": 0.5}]
+  ]
+}

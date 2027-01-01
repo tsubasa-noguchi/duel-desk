@@ -1,0 +1,19 @@
+{
+  "names": ["天使のサイコロ"],
+  "dur": 4.4,
+  "tgt": "own_monsters",
+  "big": 0.6,
+  "dice": true,
+  "fx": [
+    [0.0, "dicer", {"d": 4.2, "kind": "angel", "size": 0.95, "throw": 0.9}],
+    [0.0, "aura", {"d": 1.2, "c": "gold", "r": 1.0}],
+    [2.9, "arrows", {"d": 1.4, "at": "tgt", "c": "gold"}],
+    [2.9, "parts", {"d": 1.4, "at": "tgt", "shape": "twinkle", "c": ["gold", "white"], "n": 8, "rise": 0.8, "size": 0.05, "stagger": 0.4}]
+  ],
+  "snd": [
+    [0.0, "whoosh", {"dur": 0.5, "lo": 600, "hi": 3000, "gain": 0.4}],
+    [0.0, "chime", {"root": 1318, "n": 4, "gain": 0.5}],
+    [2.85, "chime", {"root": 1046}],
+    [2.9, "sparkle", {"dur": 1.4, "gain": 0.6}]
+  ]
+}

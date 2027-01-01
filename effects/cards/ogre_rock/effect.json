@@ -1,0 +1,18 @@
+{
+  "names": ["岩窟魔人オーガロック"],
+  "dur": 2.8,
+  "big": 0.8,
+  "fx": [
+    [0.0, "shake", {"d": 1.2, "px": 10}],
+    [0.0, "crack", {"d": 2.0, "c2": "orange", "len": 2.6, "ang": -0.2}],
+    [0.1, "eyes", {"d": 2.0, "c": "orange", "size": 0.12, "gap": 0.25}],
+    [0.2, "parts", {"d": 2.4, "shape": "rock", "c": ["gray", "brown"], "n": 26, "spread": 2.0, "rise": 0.4, "size": 0.1, "stagger": 0.5}],
+    [0.3, "rings", {"d": 1.2, "c": "sand", "n": 2, "r": 2.2, "w": 0.08}]
+  ],
+  "snd": [
+    [0.0, "stomp", {}],
+    [0.1, "roar", {"dur": 1.2, "pitch": 70, "rasp": 1.2, "seed": 70, "gain": 0.9}],
+    [0.2, "rocks", {"dur": 1.6, "n": 18}],
+    [0.3, "rumble", {"dur": 1.6}]
+  ]
+}

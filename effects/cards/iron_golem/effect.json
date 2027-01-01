@@ -1,0 +1,16 @@
+{
+  "names": ["鉄腕ゴーレム"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "shake", {"d": 0.8, "px": 10}],
+    [0.0, "rings", {"d": 1.0, "c": "silver", "n": 2, "r": 2.0, "w": 0.1}],
+    [0.0, "parts", {"d": 2.0, "shape": "gear", "c": ["silver", "gray"], "n": 10, "spread": 1.4, "rise": 0.3, "size": 0.08, "stagger": 0.3}],
+    [0.4, "aura", {"d": 2.0, "c": "silver", "r": 1.0, "a": 0.3}]
+  ],
+  "snd": [
+    [0.0, "stomp", {}],
+    [0.0, "clang", {"pitch": 280}],
+    [0.3, "machine", {"dur": 1.4, "f": 45, "gain": 0.6}]
+  ]
+}

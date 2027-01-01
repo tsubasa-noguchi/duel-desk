@@ -1,0 +1,21 @@
+{
+  "names": ["光の護封剣"],
+  "dur": 3.0,
+  "tgt": "opp_monsters",
+  "big": 0.8,
+  "fx": [
+    [0.0, "rays", {"d": 2.8, "at": "opp", "c": "gold", "r": 3.0}],
+    [0.0, "swords", {"d": 2.8, "at": "opp", "c": "gold", "n": 5, "spread": 0.75, "size": 0.5}],
+    [0.6, "dome", {"d": 2.2, "at": "tgt", "c": "gold", "r": 0.7}],
+    [0.4, "parts", {"d": 2.4, "at": "opp", "shape": "twinkle", "c": ["gold", "white"], "n": 24, "from": "area", "area": 4.0, "rise": 0.8, "size": 0.05, "stagger": 1.2}]
+  ],
+  "snd": [
+    [0.0, "chime", {"root": 1046}],
+    [0.1, "clang", {"pitch": 1400, "gain": 0.5}],
+    [0.2, "clang", {"pitch": 1500, "gain": 0.5}],
+    [0.3, "clang", {"pitch": 1300, "gain": 0.5}],
+    [0.4, "clang", {"pitch": 1600, "gain": 0.5}],
+    [0.6, "shield", {"gain": 0.6}],
+    [0.6, "choir", {"dur": 2.0, "root": 330, "gain": 0.5}]
+  ]
+}

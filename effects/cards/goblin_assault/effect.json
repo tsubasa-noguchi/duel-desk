@@ -1,0 +1,16 @@
+{
+  "names": ["ゴブリン突撃部隊"],
+  "dur": 2.8,
+  "big": 0.6,
+  "fx": [
+    [0.0, "streaks", {"d": 1.8, "c": "sand", "n": 24, "width": 2.4}],
+    [0.0, "mist", {"d": 2.6, "c": "sand", "area": 2.6, "a": 0.5, "rise": -0.4}],
+    [0.1, "parts", {"d": 2.4, "shape": "rock", "c": ["brown", "sand"], "n": 22, "from": "area", "area": 2.4, "rise": 1.4, "size": 0.05, "stagger": 1.2}],
+    [0.3, "shake", {"d": 1.6, "px": 6}]
+  ],
+  "snd": [
+    [0.0, "drums", {"dur": 2.0, "bpm": 420}],
+    [0.0, "rumble", {"dur": 2.0, "gain": 0.6}],
+    [0.5, "laugh", {"dur": 0.8, "f": 330, "gain": 0.4}]
+  ]
+}

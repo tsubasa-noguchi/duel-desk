@@ -1,0 +1,22 @@
+{
+  "names": ["死のマジックボックス", "死のマジック・ボックス"],
+  "dur": 3.0,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.6, "at": "tgt", "name": "box", "c": "purple", "h": "violet", "size": 0.55, "motion": "drop"}],
+    [0.6, "swords", {"d": 1.6, "at": "tgt", "c": "silver", "n": 4, "spread": 0.3, "size": 0.35}],
+    [1.6, "boom", {"d": 1.0, "at": "tgt", "c": "violet", "r": 0.9}],
+    [1.8, "swap", {"d": 1.2, "c": "violet", "c2": "gold"}]
+  ],
+  "snd": [
+    [0.0, "creak", {}],
+    [0.35, "clang", {"pitch": 300}],
+    [0.6, "slash", {"pitch": 2200}],
+    [0.7, "slash", {"pitch": 2000}],
+    [0.8, "slash", {"pitch": 2400}],
+    [0.9, "slash", {"pitch": 1800}],
+    [1.6, "boom", {"dur": 1.0, "gain": 0.7}],
+    [1.8, "bells", {"dur": 0.8, "gain": 0.4}]
+  ]
+}

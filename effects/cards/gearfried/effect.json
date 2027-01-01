@@ -1,0 +1,15 @@
+{
+  "names": ["鉄の騎士　ギア・フリード", "鉄の騎士ギア・フリード", "鉄の騎士ギアフリード"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.4, "name": "shield", "c": "silver", "h": "white", "size": 0.55, "motion": "pop"}],
+    [0.3, "rings", {"d": 1.2, "c": "silver", "n": 3, "r": 1.6}],
+    [0.3, "parts", {"d": 1.8, "shape": "spark", "c": ["white", "silver", "yellow"], "n": 20, "spread": 1.4, "rise": 0.4, "size": 0.04, "stagger": 0.3}]
+  ],
+  "snd": [
+    [0.0, "clang", {"pitch": 650}],
+    [0.3, "clang", {"pitch": 820, "gain": 0.7}],
+    [0.35, "shield", {"gain": 0.6}]
+  ]
+}

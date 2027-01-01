@@ -1,0 +1,18 @@
+{
+  "names": ["ハリケーン"],
+  "dur": 3.2,
+  "tgt": "all_st",
+  "big": 0.6,
+  "fx": [
+    [0.0, "streaks", {"d": 2.8, "at": "board", "c": "white", "n": 22, "width": 5.0}],
+    [0.0, "zone", {"d": 3.0, "at": "zst", "c": "sky", "c2": "white", "stagger": 0.4, "hz": 9}],
+    [0.3, "tornado", {"d": 2.4, "at": "zst", "c": "sky", "c2": "white", "h": 1.0}],
+    [0.9, "parts", {"d": 2.0, "at": "tgt", "shape": "card", "c": ["white", "sky"], "n": 2, "spread": 0.6, "rise": 1.0, "size": 0.14, "stagger": 0.2, "spin": 8}]
+  ],
+  "snd": [
+    [0.0, "wind", {"dur": 3.0}],
+    [0.0, "whoosh", {"dur": 0.8, "lo": 200, "hi": 2000}],
+    [0.3, "whoosh", {"dur": 0.9, "lo": 300, "hi": 2600}],
+    [0.9, "whoosh", {"dur": 0.8, "lo": 400, "hi": 3000}]
+  ]
+}

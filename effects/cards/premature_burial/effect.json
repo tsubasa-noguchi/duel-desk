@@ -1,0 +1,19 @@
+{
+  "names": ["早すぎた埋葬"],
+  "dur": 3.0,
+  "tgt": "own_gy",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.4, "c": "10,0,15"}],
+    [0.0, "parts", {"d": 1.0, "at": "ownband", "shape": "drop", "c": "red", "n": 8, "from": "area", "area": 1.6, "rise": -0.6, "size": 0.06, "stagger": 0.5}],
+    [0.4, "icon", {"d": 2.4, "at": "tgt", "name": "coffin", "c": "brown", "h": "violet", "size": 0.5, "motion": "float"}],
+    [0.8, "mist", {"d": 2.0, "at": "tgt", "c": "violet", "area": 1.2, "a": 0.6, "rise": 0.6}],
+    [1.2, "swap", {"d": 1.6, "c": "violet", "c2": "red"}]
+  ],
+  "snd": [
+    [0.0, "drip", {"dur": 0.8}],
+    [0.4, "creak", {}],
+    [0.8, "ghost", {"dur": 1.8, "gain": 0.6}],
+    [1.2, "zap", {"f0": 300, "f1": 1200, "gain": 0.5}]
+  ]
+}

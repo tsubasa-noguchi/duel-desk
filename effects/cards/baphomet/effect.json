@@ -1,0 +1,17 @@
+{
+  "names": ["バフォメット"],
+  "dur": 3.0,
+  "big": 0.8,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.55, "c": "15,0,20"}],
+    [0.0, "circle", {"d": 2.8, "c": "red", "r": 1.0, "n": 5, "spin": -0.4}],
+    [0.4, "eyes", {"d": 2.2, "c": "red", "size": 0.14, "gap": 0.3, "fwd": 0.2}],
+    [0.4, "mist", {"d": 2.4, "c": "dark", "area": 2.6, "a": 0.6}],
+    [0.8, "parts", {"d": 2.0, "shape": "ember", "c": ["red", "darkred"], "n": 24, "from": "edge", "rise": 1.0, "size": 0.05, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.6, "root": 46}],
+    [0.4, "roar", {"dur": 1.0, "pitch": 160, "rasp": 1.0, "seed": 30, "gain": 0.6}],
+    [0.8, "choir", {"dur": 1.8, "root": 147, "minor": true, "gain": 0.5}]
+  ]
+}

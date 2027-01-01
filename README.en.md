@@ -21,18 +21,18 @@ Built with a projector I already had at home and a webcam that cost about 2,000 
 
 - **It was made for my own desk.** If your layout or lighting is different, you will need to adjust it. There is no warranty or support
 - **No card photos, music or videos are included.** You take photos of your own cards to register them, and bring your own audio (basic sounds, such as summons, are synthesized by the program)
-- **It has only been run on a Mac (Apple Silicon).** It relies on macOS for the camera, speech and window control, so it will not run on Windows or Linux as is
+- **It has only been run on a Mac (Apple Silicon).** **Windows support is experimental** and has not been tried on a real table yet. Reports are welcome. Linux is not supported
 - **The UI is in Japanese.** The button names you need for setup are translated below
 
 ## What you need
 
 | Item | What I used / requirements |
 |---|---|
-| Mac | Apple Silicon, Python 3.12 or later (checked with 3.14) |
+| Mac or Windows PC | Python 3.12 or later (checked with 3.14 on a Mac) |
 | Webcam | A 1080p USB camera. I used the [UGREEN FineCam Lite](https://www.amazon.co.jp/dp/B0C76ZD7KV) (about 2,000 yen when I bought it) |
 | Projector | One with keystone correction, so the image can be squared up when projected at an angle. I used a [small Philoent projector](https://www.amazon.co.jp/dp/B0F5GQLNWP) (388 g) |
-| Google Chrome | Installed in `/Applications`. Used to display the board |
-| ffmpeg | Only if you want to use the audio of video files (`brew install ffmpeg`) |
+| Google Chrome | Used to display the board. On a Mac, install it in `/Applications`. Microsoft Edge also works on Windows |
+| ffmpeg | Only if you want to use the audio of video files (`brew install ffmpeg` / `winget install ffmpeg`) |
 | Desk and frame | My desk is 100 cm × 59 cm, with a 100 cm post at each corner to hold the camera and projector |
 | (Optional) blackout sheet | Hung on the sides of the frame. I used a [blackout window sheet](https://www.amazon.co.jp/dp/B0D6788GN3) |
 | (Optional) white cloth | Laid on the desk as a screen. I used a [100 × 150 cm photo backdrop](https://www.amazon.co.jp/dp/B0CTKK3ZKZ) |
@@ -52,6 +52,8 @@ python -m card_fx
 
 The play screen (http://127.0.0.1:8765/ ) opens in your browser. After the first time, you can also start it by double-clicking `card-fx.command`.
 On the first run, allow your terminal to use the camera.
+
+**Windows (experimental):** install [Python](https://www.python.org/downloads/) 3.12 or later, download this repository, and double-click `card-fx.bat`. Connect the projector as an extended display (Windows key + P).
 
 ## Placing the camera and projector (the most important part)
 
@@ -127,7 +129,9 @@ In a leave-one-out test on 114 registered images, switching from color and brigh
 | `src/card_fx/recognizer.py` | Card cropping and matching |
 | `src/card_fx/battle.py` | Battles |
 | `src/card_fx/static/` | Play, adjustment and projector screens |
-| `scripts/` | Scripts that build the card data and effect tables, and a camera check |
+| `src/card_fx/osdep.py` | Everything that differs between macOS and Windows |
+| `effects/` | One folder per card effect ([how to make one](effects/README.md), in Japanese) |
+| `scripts/` | Build the card data, check effects, check the camera |
 
 The code was written by AI (Claude Code).
 

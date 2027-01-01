@@ -1,0 +1,15 @@
+{
+  "names": ["催眠術", "催眠"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "spiral", {"d": 2.4, "at": "tgt", "c": "magenta", "c2": "violet", "r": 0.8}],
+    [0.0, "parts", {"d": 2.2, "at": "tgt", "shape": "zzz", "c": ["violet", "white"], "n": 8, "rise": 1.0, "size": 0.06, "stagger": 1.0}],
+    [0.5, "frame", {"d": 1.8, "at": "tgt", "c": "violet", "hz": 4}]
+  ],
+  "snd": [
+    [0.0, "psychic", {"dur": 2.0, "gain": 0.6}],
+    [0.2, "notes", {"dur": 1.6, "root": 660, "seq": [0, 3, 0, 3, 0, 3], "step": 0.25, "gain": 0.5}]
+  ]
+}

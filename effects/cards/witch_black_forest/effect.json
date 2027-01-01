@@ -1,0 +1,17 @@
+{
+  "names": ["黒き森のウィッチ"],
+  "dur": 2.8,
+  "tgt": "own_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.8, "a": 0.4, "c": "5,15,10"}],
+    [0.0, "tendrils", {"d": 2.2, "c": "20,40,20", "c2": "green", "n": 6, "len": 1.2}],
+    [0.3, "parts", {"d": 2.2, "shape": "twinkle", "c": ["toxic", "violet"], "n": 20, "rise": 1.0, "size": 0.05, "stagger": 1.0}],
+    [1.0, "swap", {"d": 1.6, "c": "green", "c2": "violet", "shape": "card"}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.4, "root": 65}],
+    [0.3, "laugh", {"dur": 1.0, "f": 380, "gain": 0.5}],
+    [1.0, "sparkle", {"dur": 1.2, "gain": 0.5}]
+  ]
+}

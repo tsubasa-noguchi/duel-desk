@@ -1,0 +1,19 @@
+{
+  "names": ["暗黒魔族ギルファー・デーモン", "暗黒魔族ギルファー デーモン", "ギルファーデーモン"],
+  "dur": 3.0,
+  "tgt": "opp_last_monster",
+  "big": 0.8,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.5, "c": "15,0,10"}],
+    [0.0, "eyes", {"d": 1.6, "c": "red", "size": 0.12, "gap": 0.28, "fwd": 0.0}],
+    [0.3, "shot", {"d": 0.8, "fly": 0.8, "c": "purple", "c2": "dark", "size": 0.25, "shape": "skull", "arc": 0.3}],
+    [1.1, "tendrils", {"d": 1.8, "at": "tgt", "c": "dark", "c2": "purple", "n": 5, "len": 0.8}],
+    [1.1, "mist", {"d": 1.8, "at": "tgt", "c": "darkred", "area": 1.0, "a": 0.5}],
+    [1.3, "arrows", {"d": 1.4, "at": "tgt", "c": "red", "down": true}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.6, "root": 44, "gain": 0.5}],
+    [0.3, "whoosh", {"dur": 0.8, "gain": 0.5}],
+    [1.1, "roar", {"dur": 1.0, "pitch": 75, "rasp": 1.1, "seed": 90, "gain": 0.6}]
+  ]
+}

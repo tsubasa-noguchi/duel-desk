@@ -1,0 +1,19 @@
+{
+  "names": ["ペンギン・ソルジャー", "ペンギンソルジャー"],
+  "dur": 2.8,
+  "tgt": "opp_monsters:2",
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 2.6, "shape": "snow", "c": ["white", "ice"], "n": 30, "from": "sky", "area": 3.2, "rise": 3.0, "size": 0.05, "stagger": 1.4, "life": 1.6}],
+    [0.0, "aura", {"d": 2.4, "c": "ice", "r": 1.0}],
+    [0.6, "shot", {"d": 0.6, "fly": 0.6, "c": "ice", "c2": "white", "size": 0.16, "arc": 0.3, "shape": "snow"}],
+    [1.2, "rings", {"d": 1.0, "at": "tgt", "c": "ice", "n": 2, "r": 1.0}],
+    [1.2, "cards", {"d": 1.2, "from": "tgt1", "to": "oppband", "n": 1, "c": "ice"}]
+  ],
+  "snd": [
+    [0.0, "ice", {"dur": 1.0}],
+    [0.3, "squeak", {"dur": 0.5, "n": 2, "gain": 0.5}],
+    [0.6, "whoosh", {"dur": 0.6, "lo": 500, "hi": 4000}],
+    [1.2, "ice", {"dur": 0.8, "gain": 0.7}]
+  ]
+}

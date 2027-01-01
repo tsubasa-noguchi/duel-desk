@@ -1,0 +1,18 @@
+{
+  "names": ["ロケット戦士"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 0.8, "name": "rocket", "c": "silver", "h": "orange", "size": 0.5, "motion": "pop"}],
+    [0.0, "parts", {"d": 1.0, "shape": "smoke", "c": ["gray", "white"], "n": 12, "rise": -0.6, "size": 0.2, "spread": 0.5, "grow": 2, "stagger": 0.6}],
+    [0.6, "shot", {"d": 0.5, "fly": 0.5, "c": "orange", "c2": "silver", "size": 0.25, "shape": "rocket"}],
+    [1.1, "boom", {"d": 1.2, "at": "tgt", "c": "orange", "r": 1.0}],
+    [1.1, "shake", {"d": 0.4, "px": 8}]
+  ],
+  "snd": [
+    [0.0, "fire", {"dur": 0.8, "gain": 0.6}],
+    [0.6, "whoosh", {"dur": 0.5, "lo": 300, "hi": 3000}],
+    [1.1, "boom", {"dur": 1.2, "gain": 0.9}]
+  ]
+}

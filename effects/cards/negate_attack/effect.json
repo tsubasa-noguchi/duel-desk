@@ -1,0 +1,14 @@
+{
+  "names": ["攻撃の無力化"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "vortex", {"d": 2.4, "at": "own", "c": "sky", "c2": "white", "r": 1.8, "core": "black", "spin": 5}],
+    [0.0, "shot", {"d": 0.6, "fly": 0.6, "from": "board", "to": "own", "c": "orange", "size": 0.2}],
+    [0.6, "rings", {"d": 1.2, "at": "own", "c": "sky", "n": 3, "r": 1.6, "r0": 1.6}]
+  ],
+  "snd": [
+    [0.0, "vortex", {"dur": 2.0}],
+    [0.6, "zap", {"f0": 2000, "f1": 150, "dur": 0.8, "gain": 0.6}]
+  ]
+}

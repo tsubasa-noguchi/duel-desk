@@ -1,0 +1,16 @@
+{
+  "names": ["融合賢者"],
+  "dur": 2.6,
+  "tgt": "own_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "icon", {"d": 2.4, "name": "book", "c": "violet", "h": "gold", "size": 0.5, "motion": "float"}],
+    [0.2, "circle", {"d": 2.2, "c": "violet", "r": 0.8, "n": 6}],
+    [0.8, "cards", {"d": 1.4, "from": "tgt1", "to": "ownband", "n": 1, "c": "violet"}]
+  ],
+  "snd": [
+    [0.0, "chime", {"root": 698}],
+    [0.2, "choir", {"dur": 1.8, "root": 233, "gain": 0.4}],
+    [0.8, "whoosh", {"dur": 0.5}]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "names": ["悪魔のサイコロ"],
+  "dur": 4.4,
+  "tgt": "opp_monsters",
+  "big": 0.6,
+  "dice": true,
+  "dice_color": "red",
+  "fx": [
+    [0.0, "dim", {"d": 4.4, "a": 0.4, "c": "20,0,10"}],
+    [0.0, "dicer", {"d": 4.2, "kind": "devil", "size": 0.95, "throw": 0.9}],
+    [2.9, "arrows", {"d": 1.4, "at": "tgt", "c": "red", "down": true}],
+    [2.9, "mist", {"d": 1.4, "at": "tgt", "c": "darkred", "area": 1.0, "a": 0.5}]
+  ],
+  "snd": [
+    [0.0, "laugh", {"dur": 0.7, "f": 170, "gain": 0.5}],
+    [2.85, "laugh", {"dur": 0.9, "f": 150, "gain": 0.6}],
+    [2.9, "darkpad", {"dur": 1.4, "root": 52, "gain": 0.5}]
+  ]
+}

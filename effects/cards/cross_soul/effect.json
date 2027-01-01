@@ -1,0 +1,16 @@
+{
+  "names": ["クロス・ソウル", "クロスソウル"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "frame", {"d": 2.0, "at": "tgt", "c": "violet"}],
+    [0.3, "swap", {"d": 2.0, "c": "violet", "c2": "white", "shape": "star"}],
+    [0.8, "pillar", {"d": 1.6, "at": "tgt", "c": "violet", "w": 0.35}]
+  ],
+  "snd": [
+    [0.0, "ghost", {"dur": 2.0}],
+    [0.3, "zap", {"f0": 600, "f1": 1400}],
+    [0.8, "choir", {"dur": 1.6, "root": 247, "minor": true, "gain": 0.5}]
+  ]
+}

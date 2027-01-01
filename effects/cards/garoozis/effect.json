@@ -1,0 +1,18 @@
+{
+  "names": ["ガルーザス"],
+  "dur": 2.4,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "aura", {"d": 2.2, "c": "orange", "r": 1.1}],
+    [0.0, "flames", {"d": 1.6, "c": "fire", "c2": "yellow", "h": 0.4}],
+    [0.6, "slash", {"d": 0.7, "at": "tgt", "c": "orange", "n": 1, "ang": 1.1, "len": 1.8, "w": 0.18}],
+    [0.7, "parts", {"d": 1.2, "at": "tgt", "shape": "ember", "c": ["fire", "yellow"], "n": 18, "spread": 1.2, "rise": 0.5, "size": 0.06, "stagger": 0.1}]
+  ],
+  "snd": [
+    [0.0, "roar", {"dur": 0.9, "pitch": 120, "rasp": 0.6, "gain": 0.8}],
+    [0.6, "whoosh", {"dur": 0.3, "lo": 300, "hi": 2000}],
+    [0.7, "slash", {"pitch": 1600}],
+    [0.75, "fire", {"dur": 0.8, "gain": 0.5}]
+  ]
+}

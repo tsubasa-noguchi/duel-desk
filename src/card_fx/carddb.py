@@ -28,7 +28,7 @@ def _load() -> None:
         return
     with _lock:
         try:
-            d = json.loads(PATH.read_text())
+            d = json.loads(PATH.read_text(encoding="utf-8"))
         except Exception as e:
             print(f"[carddb] 読めません: {e}", flush=True)
             return
@@ -39,7 +39,7 @@ def _load() -> None:
         _mtime = m
 
 
-# トークン（カードではないので carddb.json には無い。engine.TOKEN_FX が盤面に出す）
+# トークン（カードではないので carddb.json には無い。effect.json の tokens が盤面に出す）
 TOKENS = {
     "羊トークン": {"name": "羊トークン", "kind": "monster", "mkind": "token", "attr": "地", "race": "獣族", "level": 1,
                   "atk": 0, "def": 0, "token": True, "summary": "スケープ・ゴートで出る羊のトークン（攻 0・守 0）。"},

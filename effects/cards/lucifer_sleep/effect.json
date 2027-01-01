@@ -1,0 +1,18 @@
+{
+  "names": ["暗黒の眠りを誘うルシファー", "眠りを誘うルシファー"],
+  "dur": 3.0,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.5, "c": "8,0,30"}],
+    [0.0, "wings", {"d": 2.8, "kind": "angel", "c": "dark", "c2": "violet", "span": 1.2}],
+    [0.4, "icon", {"d": 2.2, "name": "moon", "c": "violet", "size": 0.3, "fwd": 1.0, "motion": "float"}],
+    [0.6, "mist", {"d": 2.4, "at": "tgt", "c": "violet", "area": 1.2, "a": 0.6}],
+    [0.8, "parts", {"d": 2.0, "at": "tgt", "shape": "zzz", "c": ["violet", "white"], "n": 8, "rise": 0.9, "size": 0.06, "stagger": 1.0}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.6, "root": 62}],
+    [0.3, "notes", {"dur": 2.0, "root": 523, "seq": [7, 3, 0, 3, -2, 0], "step": 0.3, "gain": 0.6}],
+    [0.6, "wind", {"dur": 1.6, "gain": 0.3}]
+  ]
+}

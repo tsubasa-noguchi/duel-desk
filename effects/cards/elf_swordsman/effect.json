@@ -1,0 +1,17 @@
+{
+  "names": ["翻弄するエルフの剣士"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "parts", {"d": 2.4, "shape": "leaf", "c": ["green", "lime"], "n": 20, "spread": 1.6, "rise": 0.6, "size": 0.06, "stagger": 1.0, "spin": 4}],
+    [0.3, "slash", {"d": 0.7, "c": "lime", "n": 3, "gap": 0.15, "len": 1.4, "w": 0.08}],
+    [0.6, "dome", {"d": 1.6, "c": "green", "r": 0.9}]
+  ],
+  "snd": [
+    [0.0, "wind", {"dur": 1.6, "gain": 0.5}],
+    [0.3, "slash", {"pitch": 3600, "gain": 0.6}],
+    [0.45, "clang", {"pitch": 1800, "gain": 0.5}],
+    [0.6, "slash", {"pitch": 4000, "gain": 0.6}],
+    [0.7, "shield", {"gain": 0.4}]
+  ]
+}

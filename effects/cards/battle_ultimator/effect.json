@@ -1,0 +1,22 @@
+{
+  "names": ["格闘戦士アルティメーター"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "aura", {"d": 2.4, "c": "red", "r": 1.0}],
+    [0.4, "rings", {"d": 0.3, "at": "tgt", "c": "white", "n": 1, "r": 0.8, "w": 0.06}],
+    [0.6, "rings", {"d": 0.3, "at": "tgt", "c": "white", "n": 1, "r": 0.8, "w": 0.06}],
+    [0.8, "rings", {"d": 0.3, "at": "tgt", "c": "white", "n": 1, "r": 0.8, "w": 0.06}],
+    [1.0, "rings", {"d": 0.6, "at": "tgt", "c": "orange", "n": 2, "r": 1.6, "w": 0.1}],
+    [1.0, "parts", {"d": 1.0, "at": "tgt", "shape": "star", "c": ["yellow", "white"], "n": 14, "spread": 1.2, "rise": 0.2, "size": 0.07, "stagger": 0.05}],
+    [1.0, "shake", {"d": 0.3, "px": 8}]
+  ],
+  "snd": [
+    [0.4, "punch", {}],
+    [0.6, "punch", {}],
+    [0.8, "punch", {}],
+    [1.0, "punch", {}],
+    [1.0, "boom", {"dur": 0.6, "f_hi": 180, "gain": 0.6}]
+  ]
+}

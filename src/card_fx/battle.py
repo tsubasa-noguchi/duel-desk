@@ -19,11 +19,6 @@ from .cardfx import owner, targets as fx_targets
 
 IDLE_END = 60.0        # この秒数なにもしなければバトルを終える
 FLIP_WAIT = 25.0       # 裏側守備のカードが表になるのを待つ秒数
-SIGNATURE = {          # そのカードだけの攻撃の演出（cardfx.json）
-    "青眼の白龍": "atk_white_dragon", "真紅眼の黒竜": "atk_red_eyes", "青眼の究極竜": "atk_ultimate",
-    "ブラック・マジシャン": "atk_dark_magician", "マジシャン・オブ・ブラックカオス": "atk_dark_magician",
-    "ブラック・マジシャン・ガール": "atk_dm_girl",
-}
 ATTR_KEY = {"光": "light", "闇": "dark", "地": "earth", "水": "water", "炎": "fire", "風": "wind", "神": "light"}
 
 
@@ -799,7 +794,7 @@ class Battle:
     def _fx_of(self, k: int, direct: bool) -> str:
         from . import cardfx
         d = carddb.get(self.name(k)) or {}
-        fx = SIGNATURE.get(d.get("name", ""))
+        fx = cardfx.table().get(cardfx.special_of(d.get("name")) or "", {}).get("attack")   # そのカードだけの攻撃の演出
         if not fx:
             a = ATTR_KEY.get(d.get("attr", ""), "light")
             fx = f"atkbig_{a}" if (d.get("level") or 0) >= 7 else f"atk_{a}"

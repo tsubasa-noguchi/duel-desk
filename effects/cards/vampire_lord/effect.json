@@ -1,0 +1,18 @@
+{
+  "names": ["ヴァンパイア・ロード", "ヴァンパイアロード"],
+  "dur": 3.0,
+  "tgt": "opp_deck",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 3.0, "a": 0.5, "c": "20,0,10"}],
+    [0.0, "wings", {"d": 2.6, "kind": "bat", "c": "darkred", "c2": "blood", "bone": "red", "span": 1.2}],
+    [0.0, "eyes", {"d": 1.6, "c": "red", "size": 0.08, "gap": 0.16}],
+    [0.3, "parts", {"d": 2.4, "shape": "bat", "c": ["black", "60,0,20"], "n": 20, "spread": 2.0, "rise": 1.0, "size": 0.1, "stagger": 0.8, "blend": "source-over", "wob": 12, "wobA": 0.1}],
+    [0.8, "mist", {"d": 2.0, "at": "tgt", "c": "blood", "area": 1.0, "a": 0.6}]
+  ],
+  "snd": [
+    [0.0, "darkpad", {"dur": 2.4, "root": 52, "gain": 0.6}],
+    [0.3, "swarm", {"dur": 1.8, "f": 90}],
+    [0.4, "laugh", {"dur": 1.0, "f": 140, "gain": 0.5}]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "names": ["ワイバーンの戦士", "ワイバーンの戦士「"],
+  "dur": 2.6,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "wings", {"d": 2.0, "c": "green", "c2": "lime", "span": 1.0, "open": 0.4}],
+    [0.0, "streaks", {"d": 0.9, "c": "lime", "n": 16}],
+    [0.7, "slash", {"d": 0.8, "at": "tgt", "c": "green", "n": 2, "gap": 0.12, "len": 1.6}]
+  ],
+  "snd": [
+    [0.0, "whoosh", {"dur": 0.5, "lo": 150, "hi": 1200}],
+    [0.3, "roar", {"dur": 0.6, "pitch": 200, "rasp": 0.6, "gain": 0.6}],
+    [0.7, "slash", {"pitch": 2500}],
+    [0.82, "slash", {"pitch": 2200}]
+  ]
+}

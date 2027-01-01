@@ -1,0 +1,17 @@
+{
+  "names": ["補充要員", "補充要因"],
+  "dur": 2.6,
+  "tgt": "own_gy",
+  "big": 0.6,
+  "fx": [
+    [0.0, "pillar", {"d": 1.6, "at": "tgt", "c": "gold", "w": 0.4}],
+    [0.3, "cards", {"d": 1.6, "from": "tgt1", "to": "ownband", "n": 3, "c": "gold"}],
+    [0.3, "parts", {"d": 1.8, "at": "tgt", "shape": "twinkle", "c": ["gold", "white"], "n": 14, "rise": 1.0, "size": 0.05, "stagger": 0.8}]
+  ],
+  "snd": [
+    [0.0, "chime", {"root": 698}],
+    [0.3, "whoosh", {"dur": 0.5}],
+    [0.5, "whoosh", {"dur": 0.5}],
+    [0.7, "whoosh", {"dur": 0.5}]
+  ]
+}

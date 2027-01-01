@@ -1,0 +1,17 @@
+{
+  "names": ["死者への手向け"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.8, "a": 0.4}],
+    [0.0, "icon", {"d": 2.0, "at": "tgt", "name": "wreath", "c": "green", "h": "pink", "size": 0.6, "motion": "drop"}],
+    [0.6, "tendrils", {"d": 1.6, "at": "tgt", "c": "dark", "c2": "green", "n": 6, "fan": 1.0, "len": 0.8}],
+    [1.6, "boom", {"d": 1.0, "at": "tgt", "c": "dark", "c2": "violet", "r": 0.8}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 1.6, "root": 220, "minor": true}],
+    [0.6, "slime", {"dur": 1.0, "gain": 0.5}],
+    [1.6, "boom", {"dur": 1.0, "f_hi": 100, "gain": 0.6}]
+  ]
+}

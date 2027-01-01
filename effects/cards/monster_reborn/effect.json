@@ -1,0 +1,18 @@
+{
+  "names": ["死者蘇生"],
+  "dur": 3.0,
+  "tgt": "own_gy",
+  "big": 0.8,
+  "fx": [
+    [0.0, "icon", {"d": 2.8, "name": "ankh", "c": "gold", "h": "white", "size": 0.55, "motion": "float"}],
+    [0.0, "rays", {"d": 2.8, "c": "gold", "r": 2.2}],
+    [0.5, "pillar", {"d": 2.2, "at": "tgt", "c": "gold", "w": 0.5}],
+    [0.8, "parts", {"d": 2.0, "at": "tgt", "shape": "twinkle", "c": ["gold", "white"], "n": 18, "rise": 1.4, "size": 0.05, "stagger": 0.8}],
+    [1.2, "swap", {"d": 1.6, "c": "gold", "c2": "white"}]
+  ],
+  "snd": [
+    [0.0, "choir", {"dur": 2.6, "root": 262}],
+    [0.5, "zap", {"f0": 300, "f1": 2000, "dur": 0.8, "gain": 0.6}],
+    [0.8, "sparkle", {"dur": 1.8, "gain": 0.6}]
+  ]
+}

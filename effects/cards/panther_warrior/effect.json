@@ -1,0 +1,19 @@
+{
+  "names": ["漆黒の豹戦士パンサーウォーリアー"],
+  "dur": 2.8,
+  "tgt": "opp_last_monster",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.8, "a": 0.35}],
+    [0.0, "eyes", {"d": 1.4, "c": "yellow", "size": 0.09, "gap": 0.2}],
+    [0.4, "streaks", {"d": 0.8, "c": "violet", "n": 16}],
+    [0.9, "slash", {"d": 0.9, "at": "tgt", "c": "violet", "n": 2, "gap": 0.1, "len": 1.8, "w": 0.15}],
+    [0.9, "claw", {"d": 1.0, "at": "tgt", "c": "white", "ang": 0.6}]
+  ],
+  "snd": [
+    [0.0, "roar", {"dur": 0.8, "pitch": 140, "rasp": 0.8, "seed": 110, "gain": 0.7}],
+    [0.4, "whoosh", {"dur": 0.4, "lo": 500, "hi": 3500}],
+    [0.9, "slash", {"pitch": 1900}],
+    [1.0, "slash", {"pitch": 2400}]
+  ]
+}

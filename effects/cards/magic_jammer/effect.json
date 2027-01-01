@@ -1,0 +1,16 @@
+{
+  "names": ["マジックジャマー", "マジック・ジャマー"],
+  "dur": 2.6,
+  "tgt": "opp_last_st",
+  "big": 0.6,
+  "fx": [
+    [0.0, "dome", {"d": 2.4, "at": "tgt", "c": "red", "r": 0.8}],
+    [0.3, "slash", {"d": 1.6, "at": "tgt", "c": "red", "n": 2, "gap": 0.0, "len": 1.2, "w": 0.15}],
+    [0.6, "parts", {"d": 1.6, "at": "tgt", "shape": "card", "c": ["white", "red"], "n": 4, "spread": 1.4, "rise": 0.5, "size": 0.1, "stagger": 0.1, "spin": 6}]
+  ],
+  "snd": [
+    [0.0, "shield", {}],
+    [0.3, "laser", {"f0": 400, "f1": 200, "dur": 0.6}],
+    [0.6, "glass", {"gain": 0.6}]
+  ]
+}

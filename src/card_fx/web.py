@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import cv2
 import numpy as np
 
-from . import inbox
+from . import cardfx, inbox, osdep
 from .engine import Engine
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -130,8 +130,13 @@ def make_handler(engine: Engine):
                     return self._file(STATIC / "index.html")
                 if path in ("/stage", "/stage.html"):
                     return self._file(STATIC / "stage.html")
-                if path.startswith("/fx/") and path[4:] in ("cardfx.js", "cardfx.json", "duelfx.js"):   # カード別の演出
+                if path.startswith("/fx/") and path[4:] in ("cardfx.js", "duelfx.js"):   # カード別の演出
                     return self._file(STATIC / path[4:])
+                if path == "/fx/table":   # 演出の表（effects/ をまとめたもの）
+                    return self._json({"rev": cardfx.rev(), "cards": cardfx.table()})
+                if path.startswith("/fx/effect/") and path.endswith(".js"):   # その演出だけの絵（effect.js）
+                    js = cardfx.script(path[len("/fx/effect/"):-3])
+                    return self._send(js.encode(), "text/javascript; charset=utf-8") if js else self._error("not found", 404)
                 if path.startswith("/bg/"):   # 盤面の背景の画像（assets/backgrounds）
                     f = engine.assets / "backgrounds" / Path(path[4:]).name
                     if f.suffix.lower() in engine.BG_EXT and f.exists():
@@ -382,7 +387,6 @@ def make_handler(engine: Engine):
                                       {"fusion": "融合", "ritual": "儀式"}.get(kind, "通常"), test=True,
                                       card=str(body.get("name") or ""))
             elif act == "test_special":   # カード別の追加演出を試す（fx、cell はステージのマス、targets もステージのマス）
-                from . import cardfx
                 fx = str(body.get("fx") or "magical_girl")
                 if fx not in cardfx.table():
                     raise ValueError(f"演出がありません: {fx}")
@@ -456,12 +460,16 @@ def make_handler(engine: Engine):
     return Handler
 
 
+class _Server(ThreadingHTTPServer):
+    allow_reuse_address = not osdep.WIN   # Windows では、使用中のポートにも重ねて開けてしまう（二重起動に気づけない）
+
+
 def serve(engine: Engine, port: int) -> list[ThreadingHTTPServer]:
     """本体（port）とメディア用（port + 1）の2つを立てる。中身は同じハンドラ。"""
     servers = []
     try:
         for p in (port, port + 1):
-            server = ThreadingHTTPServer(("127.0.0.1", p), make_handler(engine))
+            server = _Server(("127.0.0.1", p), make_handler(engine))
             server.daemon_threads = True
             servers.append(server)
     except OSError:

@@ -1,0 +1,17 @@
+{
+  "names": ["魔法除去"],
+  "dur": 2.6,
+  "tgt": "opp_last_st",
+  "big": 0.6,
+  "fx": [
+    [0.0, "target", {"d": 0.9, "at": "tgt", "c": "green"}],
+    [0.5, "shot", {"d": 0.5, "fly": 0.5, "c": "green", "c2": "white", "size": 0.18}],
+    [1.0, "slash", {"d": 0.8, "at": "tgt", "c": "green", "n": 2, "gap": 0.0, "len": 1.4}],
+    [1.0, "parts", {"d": 1.4, "at": "tgt", "shape": "card", "c": ["white", "green"], "n": 6, "spread": 1.4, "rise": 0.6, "size": 0.1, "stagger": 0.1, "spin": 6}]
+  ],
+  "snd": [
+    [0.0, "laser", {"dur": 0.4, "f0": 800, "f1": 1200, "gain": 0.4}],
+    [0.5, "zap", {}],
+    [1.0, "glass", {"gain": 0.7}]
+  ]
+}

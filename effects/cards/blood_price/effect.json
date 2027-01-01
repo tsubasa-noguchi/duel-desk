@@ -1,0 +1,16 @@
+{
+  "names": ["血の代償"],
+  "dur": 2.6,
+  "big": 0.6,
+  "fx": [
+    [0.0, "dim", {"d": 2.6, "a": 0.4, "c": "25,0,5"}],
+    [0.0, "icon", {"d": 2.4, "name": "scale", "c": "blood", "h": "red", "size": 0.5, "motion": "wobble"}],
+    [0.3, "parts", {"d": 2.0, "at": "ownband", "shape": "drop", "c": ["blood", "red"], "n": 14, "from": "area", "area": 2.6, "rise": -0.5, "size": 0.06, "stagger": 1.2}],
+    [0.6, "circle", {"d": 1.8, "c": "blood", "r": 0.9, "n": 5}]
+  ],
+  "snd": [
+    [0.0, "heartbeat", {"n": 2}],
+    [0.3, "drip", {"dur": 1.4}],
+    [0.6, "choir", {"dur": 1.6, "root": 185, "minor": true, "gain": 0.5}]
+  ]
+}

@@ -7,7 +7,7 @@
   3. 登録画像と、カード全体・絵柄部分の「輪郭の向き」（HOG: 小さな区画ごとの明暗の境目の向きの分布を、
      となりの区画とまとめて正規化）の相関で比べる（上下逆の置き方もあるので 0°/180° の両方を試す）。
      ウルトラレアなどの反射で色や明るさが場所ごとに変わっても、絵の線の向きは変わらない。
-     2026-12-16 に登録カード（1 枚抜き 114 枚）で比べ、明暗の模様＋色ヒストグラム（前の方法）の 1 位正解 92%・
+     登録カード（1 枚抜き 114 枚）で比べ、明暗の模様＋色ヒストグラム（前の方法）の 1 位正解 92%・
      誤りなしで決められる 55% から、99%・99% になった
 
 登録画像は assets/cards/<カード名>.png。同じカードの別サンプルは <カード名>@2.png のように @ で区切る。
@@ -21,6 +21,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+
+from . import osdep
 
 CARD_W, CARD_H = 160, 233            # 59mm x 86mm の比率
 ART_BOX = (0.12, 0.185, 0.88, 0.70)  # 絵柄部分 (x0, y0, x1, y1) の割合
@@ -255,7 +257,7 @@ class CardLibrary:
         for path in paths:
             if path.suffix.lower() not in IMAGE_EXTS:
                 continue
-            img = cv2.imread(str(path))
+            img = osdep.imread(str(path))
             if img is None:
                 continue
             self.names.append(path.stem.split("@")[0])
@@ -378,7 +380,7 @@ class CardLibrary:
         while path.exists():
             n += 1
             path = self.cards_dir / f"{name}@{n}.png"
-        cv2.imwrite(str(path), card)
+        osdep.imwrite(str(path), card)
         if reload:
             self.reload()
         return path

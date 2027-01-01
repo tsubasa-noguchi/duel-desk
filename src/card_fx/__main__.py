@@ -2,7 +2,7 @@
 
   python -m card_fx                 # 操作パネル http://127.0.0.1:8765/ が開く
   python -m card_fx --no-browser    # ブラウザは開かない
-  （リポジトリ直下の card-fx.command をダブルクリックでも起動できる）
+  （リポジトリ直下の card-fx.command、Windows は card-fx.bat をダブルクリックでも起動できる）
 
 カメラ・机の範囲・ゾーン・しきい値は操作パネルで設定し、config.json に保存される。
 終了はこのターミナルで Ctrl+C（またはターミナルのウィンドウを閉じる）。
@@ -19,6 +19,7 @@ import time
 import webbrowser
 from pathlib import Path
 
+from . import osdep
 from .engine import Engine
 from .web import serve
 
@@ -32,6 +33,9 @@ def main() -> None:
     p.add_argument("--no-stage", action="store_true", help="起動時にプロジェクターへステージを開かない")
     args = p.parse_args()
 
+    for st in (sys.stdout, sys.stderr):   # Windows で、表示できない文字があっても止まらないように
+        if hasattr(st, "reconfigure"):
+            st.reconfigure(errors="replace")
     engine = Engine(ROOT)
     try:
         servers = serve(engine, args.port)
@@ -86,7 +90,7 @@ def main() -> None:
         print("\n再起動します…\n")
         os.environ["CARD_FX_LP"] = ",".join(str(v) for v in engine.lp)   # ライフは引き継ぐ
         argv = [a for a in sys.argv[1:] if a not in ("--no-browser", "--no-stage")] + ["--no-browser", "--no-stage"]   # 開いている画面がつなぎ直すので
-        os.execv(sys.executable, [sys.executable, "-m", "card_fx", *argv])
+        osdep.restart(argv)
     print("終了しました")
 
 

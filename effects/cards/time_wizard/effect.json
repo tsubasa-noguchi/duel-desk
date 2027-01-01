@@ -1,0 +1,19 @@
+{
+  "names": ["時の魔術師", "時の魔術師"],
+  "dur": 3.2,
+  "tgt": "opp_monsters",
+  "big": 0.8,
+  "fx": [
+    [0.0, "icon", {"d": 3.0, "name": "clock", "c": "gold", "h": "violet", "size": 0.75, "motion": "pop"}],
+    [0.2, "vortex", {"d": 2.4, "c": "violet", "c2": "gold", "core": false, "r": 1.6, "spin": 6}],
+    [0.4, "parts", {"d": 1.6, "shape": "twinkle", "c": ["gold", "violet"], "n": 16, "rise": 0.8, "size": 0.05, "stagger": 0.8}],
+    [1.8, "flash", {"d": 0.3, "c": "255,240,200", "a": 0.4}],
+    [1.8, "boom", {"d": 1.2, "at": "tgt", "c": "violet", "c2": "gold", "r": 0.9}]
+  ],
+  "snd": [
+    [0.0, "clock", {"dur": 1.8, "rate": 10}],
+    [0.2, "vortex", {"dur": 1.6, "gain": 0.5}],
+    [1.8, "boom", {"dur": 1.2, "f_hi": 140, "gain": 0.8}],
+    [1.9, "chime", {"root": 784, "gain": 0.4}]
+  ]
+}
